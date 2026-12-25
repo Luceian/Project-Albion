@@ -1,0 +1,1 @@
+using System.Collections.Generic;using UnityEngine;namespace AlbionDestroyer { internal static class DestroyerData { internal static readonly Dictionary<string,Color> Lamps=new Dictionary<string,Color>{{"ALD_Static_009",new Color(1,.025f,.01f)},{"ALD_Static_008",new Color(.02f,1,.08f)},{"ALD_Static_010",new Color(1,.97f,.88f)}};}}

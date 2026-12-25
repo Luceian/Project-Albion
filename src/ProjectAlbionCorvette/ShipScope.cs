@@ -1,0 +1,15 @@
+using System;
+
+namespace AlbionCorvette
+{
+    internal static class ShipScope
+    {
+        public static bool IsAlbion(string filename)
+        {
+            if(String.IsNullOrEmpty(filename))return false;
+            int start=Math.Max(filename.LastIndexOf('/'),filename.LastIndexOf('\\'))+1;
+            int dot=filename.LastIndexOf('.');int end=dot>=start?dot:filename.Length;
+            return end-start==12 && String.Compare(filename,start,"acv_corvette",0,12,StringComparison.Ordinal)==0;
+        }
+    }
+}

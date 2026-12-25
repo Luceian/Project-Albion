@@ -1,0 +1,1 @@
+using System.Collections.Generic;using UnityEngine;namespace AlbionCorvette { internal static class CorvetteData { internal static readonly Dictionary<string,Color> Lamps=new Dictionary<string,Color>{{"ACV_Static_003",new Color(1f,0.025f,0.01f)},{"ACV_Static_004",new Color(0.02f,1f,0.08f)}};}}

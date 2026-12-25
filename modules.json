@@ -1,0 +1,78 @@
+{
+  "AlbionBattleshipTrials": [
+    "BattleshipVisuals.cs"
+  ],
+  "ProjectAlbion": [
+    "AlbionWorkshopEntry.cs",
+    "AlbionEngagement-v27.cs",
+    "ConquerorMotion-v26.cs",
+    "MotionGeometry.cs",
+    "NavLightRules-v08.cs",
+    "FlagWindRules-v18.cs",
+    "WyvernPreload-v23.cs",
+    "AlbionSonar-v26-compat090.cs",
+    "AlbionSonarWave-v25.cs",
+    "AlbionMissileFlight-v18.cs",
+    "AlbionOptionalDatalink-v18.cs",
+    "AlbionWeaveRules-v17.cs",
+    "MonarchWing.cs"
+  ],
+  "ProjectAlbionCaliburnGuidance": [
+    "CaliburnGuidance64.cs"
+  ],
+  "ProjectAlbionCaliburnSurfaceFix": [
+    "CaliburnSurfaceFix01.cs"
+  ],
+  "ProjectAlbionCorvette": [
+    "CorvetteRuntime20.cs",
+    "ShipScope.cs",
+    "CorvetteTow18.cs",
+    "CorvetteData20.cs",
+    "CorvetteJets20.cs"
+  ],
+  "ProjectAlbionDestroyer": [
+    "TempestRuntime61.cs",
+    "ShipScope.cs",
+    "DestroyerHangar60.cs",
+    "DestroyerData58.cs"
+  ],
+  "ProjectAlbionEndeavour": [
+    "ProjectAlbionEndeavour61.cs",
+    "ShipScope.cs",
+    "CarrierTow04.cs",
+    "TowRigData04.cs",
+    "CarrierHangar61.cs"
+  ],
+  "ProjectAlbionFleetCarrier": [
+    "CarrierRuntime120.cs",
+    "ShipScope.cs",
+    "CarrierMotion120.cs",
+    "CarrierData120.cs",
+    "CarrierWater121.cs",
+    "CarrierLift122.cs",
+    "CarrierMemory128.cs",
+    "CarrierDeck128.cs"
+  ],
+  "ProjectAlbionFleetDetail": [
+    "Runtime.cs",
+    "Rules.cs",
+    "Data.cs"
+  ],
+  "ProjectAlbionSensorCards": [
+    "SensorCardFactory.cs",
+    "SensorCardRepair.cs",
+    "SensorRegistry.cs",
+    "Runtime.cs"
+  ],
+  "ProjectAlbionDamage": [
+    "Entry.cs",
+    "Rules.cs",
+    "Swift.cs",
+    "Tempest.cs",
+    "Conqueror.cs",
+    "Endeavour.cs",
+    "Monarch.cs",
+    "Pendragon.cs",
+    "Arawn.cs"
+  ]
+}

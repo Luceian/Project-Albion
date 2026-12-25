@@ -1,0 +1,12 @@
+artifacts/
+bin/
+obj/
+.vs/
+*.user
+*.dll
+*.exe
+*.pdb
+*.bin
+*.log
+*.zip
+.env*
