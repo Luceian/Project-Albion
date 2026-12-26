@@ -1,8 +1,10 @@
 # Project Albion for Sea Power
 
-Buildable source for the eleven Project Albion helpers in the fleet hotfix of 26 December 2026. Each directory under src builds one DLL. SHA256SUMS.txt identifies the matching DLLs in the game package.
+Buildable source for the eleven Project Albion helpers in the Conqueror steering hotfix. Each directory under src builds one DLL. SHA256SUMS.txt identifies the matching DLLs in the game package.
 
 ProjectAlbionDamage 1.0.1 checks visual damage at spawn and again after initialization. Use the matching vessel definitions, which hide damage meshes by default.
+
+ProjectAlbion 1.2.1 limits the roll from steering to 8 degrees either way on Conqueror-class ships. Waves and flooding can add to that angle. Sinking and capsize use native motion. Disable the separate Conqueror roll test. The limiter is built into ProjectAlbion.dll.
 
 ## Building on Windows
 
@@ -24,7 +26,7 @@ The default compiler is deterministic. Compare the results to SHA256SUMS.txt in 
 | Assembly | Responsibility |
 | --- | --- |
 | AlbionBattleshipTrials | Pendragon visuals and recoil. The published assembly retains its early name. |
-| ProjectAlbion | Entry point, Conqueror visuals, Monarch optional aircraft selection, shared aircraft preload, engagement defaults, sonar, missile flight and datalink |
+| ProjectAlbion | Entry point, Conqueror visuals and steering, Monarch optional aircraft selection, shared aircraft preload, engagement defaults, sonar, missile flight and datalink |
 | ProjectAlbionCaliburnGuidance | Caliburn seeker and target selection |
 | ProjectAlbionCaliburnSurfaceFix | Caliburn surface approach waypoints |
 | ProjectAlbionCorvette | Swift ship effects, tow handling |

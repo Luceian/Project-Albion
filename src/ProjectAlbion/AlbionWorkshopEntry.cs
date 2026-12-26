@@ -6,14 +6,14 @@ using BepInEx.Logging;
 using UnityEngine;
 
 [assembly: System.Reflection.AssemblyTitle("Project Albion Workshop Runtime")]
-[assembly: System.Reflection.AssemblyVersion("1.2.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.2.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.2.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.2.1.0")]
 
 namespace ProjectAlbion.Workshop
 {
     // AnchorChain constructs this plain entry object with Activator.CreateInstance.
     // Unity components must instead be attached to a persistent GameObject.
-    [ACPlugin("projectalbion.workshop", "Project Albion Workshop Runtime", "1.2.0")]
+    [ACPlugin("projectalbion.workshop", "Project Albion Workshop Runtime", "1.2.1")]
     public sealed class Entry : IAnchorChainMod
     {
         internal const string HostName = "Project Albion Workshop Runtime";
@@ -32,6 +32,7 @@ namespace ProjectAlbion.Workshop
         private HarmonyLib.Harmony preload;
         private void OnDestroy()
         {
+            ConquerorSteering.Uninstall();
             if (preload != null) preload.UnpatchSelf();
             ProjectAlbion.Engagement.Uninstall();
         }
@@ -40,6 +41,7 @@ namespace ProjectAlbion.Workshop
         private void Start()
         {
             log = BepInEx.Logging.Logger.CreateLogSource("Project Albion Workshop");
+            ConquerorSteering.Install(log);
             ProjectAlbion.Engagement.Install(log);
             preload = new HarmonyLib.Harmony("projectalbion.aircraft.preload");
             ConquerorVisuals.WyvernPreload.Install(preload, log);

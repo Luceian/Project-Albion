@@ -6,6 +6,7 @@
     "AlbionWorkshopEntry.cs",
     "AlbionEngagement-v27.cs",
     "ConquerorMotion-v26.cs",
+    "ConquerorSteering.cs",
     "MotionGeometry.cs",
     "NavLightRules-v08.cs",
     "FlagWindRules-v18.cs",
