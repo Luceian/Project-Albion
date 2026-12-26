@@ -1,6 +1,8 @@
 # Project Albion for Sea Power
 
-Buildable source for the eleven Project Albion helpers in the fleet damage and aviation update of 25 December 2026. Each directory under src builds one DLL. SHA256SUMS.txt identifies the matching DLLs in the game package.
+Buildable source for the eleven Project Albion helpers in the fleet hotfix of 26 December 2026. Each directory under src builds one DLL. SHA256SUMS.txt identifies the matching DLLs in the game package.
+
+ProjectAlbionDamage 1.0.1 checks visual damage at spawn and again after initialization. Use the matching vessel definitions, which hide damage meshes by default.
 
 ## Building on Windows
 

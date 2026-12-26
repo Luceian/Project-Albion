@@ -4,6 +4,7 @@ using SeaPower;
 using UnityEngine;
 namespace AlbionFleetDamage.Swift {
  internal sealed class Room {
+  internal readonly SpawnAudit SpawnCheck=new SpawnAudit();
   internal readonly string Key,Name;internal readonly bool Port;internal readonly float X;
   internal readonly GameObject[] Groups=new GameObject[4];internal FloodingCompartment Native;
   internal float Current=float.NaN,Worst=float.NaN;internal int State=-1,Index=-1;
@@ -38,6 +39,7 @@ namespace AlbionFleetDamage.Swift {
     if(Time.unscaledTime>=nextSample){nextSample=Time.unscaledTime+.2f;if(!MappingCurrent()&&!MapCompartments())return;
      foreach(var r in Rooms){var p=r.Native;if(!Rules.Finite(p._currentIntegrity)||!Rules.Finite(p._maxIntegrity)||p._maxIntegrity<=0)continue;
       r.Current=Mathf.Clamp(100*p._currentIntegrity/p._maxIntegrity,0,100);r.Worst=Rules.Worst(p._currentIntegrity,p._lowestIntegrity,p._maxIntegrity);int stage=Owner.IsDestroyed?3:Rules.Stage(r.Worst);
+      r.SpawnCheck.CheckRoom(Owner.DisplayNameFull,r.Key,stage,r.Groups,null,Owner.IsDestroyed);
       if(stage!=r.State){Apply(r,stage);Entry.Trace(Owner.DisplayNameFull+": "+r.Key+" "+r.Side+" "+r.Index+" current="+r.Current.ToString("F1")+" worst="+r.Worst.ToString("F1")+" stage="+r.State);}
      }
      Status=Owner.IsDestroyed?"Destroyed: full-wreck controller has visual priority":"Following native history independently on both sides";
@@ -45,7 +47,7 @@ namespace AlbionFleetDamage.Swift {
     foreach(var r in Rooms)for(int i=0;i<4;i++)if(r.Groups[i]!=null&&r.Groups[i].activeSelf!=(i==r.State))r.Groups[i].SetActive(i==r.State);
    }catch(Exception e){failed=true;Status="Controller stopped; inspect log";Entry.Log.LogError(e);}
   }
-  void Apply(Room r,int state){r.State=state;for(int i=0;i<4;i++)if(r.Groups[i]!=null)r.Groups[i].SetActive(i==state);}
+  void Apply(Room r,int state){if(state>0)RoomVisibility.Enable(r.Groups[state]);r.State=state;for(int i=0;i<4;i++)if(r.Groups[i]!=null)r.Groups[i].SetActive(i==state);}
   void OnDestroy(){Owner=null;foreach(var r in Rooms)r.Native=null;}
  }
  internal sealed class WeaponVisual {
@@ -90,11 +92,24 @@ namespace AlbionFleetDamage.Swift {
   }
   void LateUpdate(){if(failed||Owner==null)return;try{if(!Ready){if(Time.unscaledTime<retry)return;retry=Time.unscaledTime+1;if(++tries>60)throw new InvalidOperationException("Wreck mesh binding timeout: "+Status);TryBind();return;}MapSystems();Apply();}catch(Exception e){failed=true;Ready=false;Restore();Status="Wreck controller stopped; check log";Entry.Log.LogError(e);}}
   void Set(IEnumerable<Renderer> rs,bool show){foreach(var r in rs)if(r!=null){r.forceRenderingOff=!show;if(show)r.enabled=true;}}
+  readonly SpawnAudit spawnCheck=new SpawnAudit();
   void Apply(){
    bool whole=Owner.IsDestroyed;
+   bool audit=spawnCheck.Due();
+   int mismatch=audit?SpawnAudit.Difference(wreck,whole):0;
+   if(audit)foreach(var test in Weapons){
+    bool broken=!whole && test.Native!=null && WreckRules.Weapon(test.Native.IsDestroyed,test.Native.Repairable,test.Native._alwaysRepairable);
+    mismatch+=SpawnAudit.Difference(test.After,broken);
+   }
    foreach(var r in originals)if(r!=null)r.forceRenderingOff=whole||initial[r];
    Set(replacements,false);Set(wreck,whole);
    foreach(var w in Weapons){bool damaged=w.Native!=null&&WreckRules.Weapon(w.Native.IsDestroyed,w.Native.Repairable,w.Native._alwaysRepairable);if(damaged&&!whole){Set(w.Before,false);Set(w.After,true);}int visual=whole?2:damaged?1:0;if(visual!=w.LastVisual){w.LastVisual=visual;Entry.Trace(Owner.DisplayNameFull+": "+w.Name+" appearance="+visual+" native="+w.Binding+(w.Native==null?"":" integrity="+w.Native.CurrentIntegrityPercent.ToString("F1")+" destroyed="+w.Native.IsDestroyed+" repairable="+w.Native.Repairable+" alwaysRepairable="+w.Native._alwaysRepairable));}}
+   if(audit){
+    int remaining=SpawnAudit.Difference(wreck,whole);
+    foreach(var test in Weapons)remaining+=SpawnAudit.Difference(test.After,test.LastVisual==1);
+    if(remaining>0)Entry.Log.LogWarning("Spawn visual mismatch "+Owner.DisplayNameFull+" remaining="+remaining);
+    else if(lastMode<0 || mismatch>0)Entry.Log.LogInfo("Spawn checked "+Owner.DisplayNameFull+" destroyed="+whole+" systems="+mapped+"/"+Weapons.Length+" reconciled="+mismatch);
+   }
    int mode=whole?2:0;if(mode!=lastMode){lastMode=mode;Entry.Trace(Owner.DisplayNameFull+": full wreck="+whole+", native destroyed="+Owner.IsDestroyed);}
    Status=Owner.IsDestroyed?"Native ship destruction: full wreck":"Hull wreck ready; weapon groups bound "+mapped+"/9";
   }
