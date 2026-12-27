@@ -3,7 +3,6 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using BepInEx;
 using BepInEx.Configuration;
-using BepInEx.Logging;
 using HarmonyLib;
 using SeaPower;
 using UnityEngine;
@@ -13,7 +12,6 @@ namespace AlbionMissileFlight
     [BepInPlugin("local.albion.missileflight", "Project Albion Missile Flight", "1.1.0")]
     public sealed class Plugin : BaseUnityPlugin
     {
-        private static ManualLogSource log;
         private static ConfigEntry<bool> weaveEnabled;
         private static bool failed;
         private Harmony harmony;
@@ -22,7 +20,7 @@ namespace AlbionMissileFlight
 
         private void Awake()
         {
-            log = Logger;
+
             weaveEnabled = Config.Bind("Flight", "EnableGentleWeave", true, "Gentle Clarent/Gawain weave for opted-in Albion ships. Fades out before impact. Does not alter native speed, damage, datalink or targeting.");
             try
             {
@@ -30,14 +28,13 @@ namespace AlbionMissileFlight
                 if (method == null) throw new MissingMethodException("Sea Power course-setting method was not found.");
                 harmony = new Harmony("local.albion.missileflight");
                 harmony.Patch(method, prefix: new HarmonyMethod(typeof(Plugin), "BeforeSetCourse"));
-                OptionalDatalink.Install(harmony, log);
-                log.LogInfo("Albion missile flight 1.1.0 ready: gentle weave and optional post-launch datalink.");
+                OptionalDatalink.Install(harmony);
             }
             catch (Exception e)
             {
                 failed = true;
                 if (harmony != null) harmony.UnpatchSelf();
-                log.LogError("Albion weave unavailable; native flight retained: " + e.Message);
+                UnityEngine.Debug.LogError("[Project Albion] Albion weave unavailable; native flight retained: " + e.Message);
             }
         }
 
@@ -75,7 +72,7 @@ namespace AlbionMissileFlight
             catch (Exception e)
             {
                 failed = true;
-                log.LogError("Albion weave disabled after error; native flight retained: " + e.Message);
+                UnityEngine.Debug.LogError("[Project Albion] Albion weave disabled after error; native flight retained: " + e.Message);
             }
         }
 

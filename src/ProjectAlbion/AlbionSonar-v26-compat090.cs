@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using BepInEx.Logging;
 using HarmonyLib;
 using SeaPower;
 using UnityEngine;
@@ -15,19 +14,17 @@ namespace ConquerorVisuals
         internal const string ResourceName = "audio/project_albion/Albion-Cavall-Sonar";
         internal const string TorpedoResourceName = "audio/project_albion/Albion-Avalon-Sonar";
         internal const string FallbackName = "audio/environment/Sonar-MF";
-        private static ManualLogSource log;
         private static readonly Dictionary<string, AudioClip> clips =
             new Dictionary<string, AudioClip>(StringComparer.OrdinalIgnoreCase);
         private static readonly HashSet<string> reportedFailures = new HashSet<string>();
 
-        internal static void Install(Harmony harmony, ManualLogSource logger)
+        internal static void Install(Harmony harmony)
         {
-            log = logger;
+
             harmony.Patch(AccessTools.Method(typeof(ResourceLoader), "getAudioClipResource"),
                 prefix: new HarmonyMethod(typeof(AlbionSonar), "BeforeLoad"));
             harmony.Patch(AccessTools.Method(typeof(ResourceLoader), "getAudioClipResourceAsync"),
                 prefix: new HarmonyMethod(typeof(AlbionSonar), "BeforeLoadAsync"));
-            log.LogInfo("Albion custom sonar loader ready; native active-sonar sound controls retained.");
         }
 
         private static bool Matches(string resourceName)
@@ -81,14 +78,14 @@ namespace ConquerorVisuals
                 // Mod changes take effect on restart. Keep earlier clips alive
                 // if any existing vessel still references them in this session.
                 clips[path] = next;
-                log.LogInfo(resourceName + " loaded: " + samples.Length + " mono samples at " + sampleRate + " Hz.");
+
                 return next;
             }
             catch (Exception ex)
             {
                 string key = path ?? resourceName;
                 if (reportedFailures.Add(key))
-                    log.LogWarning("Albion custom sonar unavailable; using stock Sonar-MF: " + ex.Message);
+                    UnityEngine.Debug.LogError("[Project Albion] Albion custom sonar unavailable; using stock Sonar-MF: " + ex.Message);
                 return null;
             }
         }

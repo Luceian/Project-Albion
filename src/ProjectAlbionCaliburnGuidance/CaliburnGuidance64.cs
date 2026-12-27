@@ -5,7 +5,6 @@ using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using AnchorChain;
-using BepInEx.Logging;
 using HarmonyLib;
 using SeaPower;
 using UnityEngine;
@@ -27,7 +26,6 @@ namespace ProjectAlbion.CaliburnGuidance
         public const string Id = "projectalbion.caliburnguidance";
         private const float UnityPerNauticalMile = 27.559496f;
         private static Harmony harmony;
-        private static ManualLogSource log;
         private sealed class PendingActivation { public double LaunchTime; }
         private static readonly ConditionalWeakTable<SeekerBase, PendingActivation> pending = new ConditionalWeakTable<SeekerBase, PendingActivation>();
 
@@ -43,7 +41,7 @@ namespace ProjectAlbion.CaliburnGuidance
         public static void Install()
         {
             if (harmony != null) return;
-            log = BepInEx.Logging.Logger.CreateLogSource("Albion Caliburn Guidance");
+
             var candidate = new Harmony(Id);
             try
             {
@@ -64,12 +62,11 @@ namespace ProjectAlbion.CaliburnGuidance
                 candidate.Patch(tick, prefix: new HarmonyMethod(typeof(TargetDiscipline), "ResumeActivation") { priority = Priority.First });
                 candidate.Patch(init, prefix: new HarmonyMethod(typeof(TargetDiscipline), "ResetActivation"));
                 harmony = candidate;
-                log.LogInfo("Caliburn guidance 1.1.0 ready: assigned target plus radar countermeasures only; bounded seeker range; TerminalDelay enforced before activation. Native detection, reliability and ECM checks retained.");
             }
             catch (Exception e)
             {
                 candidate.UnpatchSelf();
-                log.LogError("Caliburn guidance patch unavailable; native behavior retained: " + e);
+                UnityEngine.Debug.LogError("[Project Albion] Caliburn guidance patch unavailable; native behavior retained: " + e);
             }
         }
 

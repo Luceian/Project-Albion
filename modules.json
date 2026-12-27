@@ -4,6 +4,8 @@
   ],
   "ProjectAlbion": [
     "AlbionWorkshopEntry.cs",
+    "PennantRules.cs",
+    "Pennants.cs",
     "AlbionEngagement-v27.cs",
     "ConquerorMotion-v26.cs",
     "ConquerorSteering.cs",
@@ -16,7 +18,9 @@
     "AlbionMissileFlight-v18.cs",
     "AlbionOptionalDatalink-v18.cs",
     "AlbionWeaveRules-v17.cs",
-    "MonarchWing.cs"
+    "MonarchWing.cs",
+    "Plume.cs",
+    "CaliburnTrail.cs"
   ],
   "ProjectAlbionCaliburnGuidance": [
     "CaliburnGuidance64.cs"
@@ -74,6 +78,12 @@
     "Endeavour.cs",
     "Monarch.cs",
     "Pendragon.cs",
-    "Arawn.cs"
+    "Arawn.cs",
+    "CruiserII.cs"
+  ],
+  "AlbionTM01Trial": [
+    "Trial.cs",
+    "Air.cs",
+    "Motion.cs"
   ]
 }

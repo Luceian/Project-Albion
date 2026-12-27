@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Reflection;
-using BepInEx.Logging;
 using HarmonyLib;
 using SeaPower;
 
@@ -13,7 +12,6 @@ namespace ProjectAlbion
         internal const string Lightning = "usmc_f-35b";
         internal const string Harrier = "rn_frs1";
         internal const string Alternate = "AlbionMonarchF35B";
-        private static ManualLogSource log;
         private static bool warned;
         private static PropertyInfo editorList;
         internal static bool Registered()
@@ -22,9 +20,9 @@ namespace ProjectAlbion
             catch (Exception) { return false; }
         }
 
-        internal static void Install(Harmony harmony, ManualLogSource logger)
+        internal static void Install(Harmony harmony)
         {
-            log = logger;
+
             var signature = new Type[] {typeof(IniHandler), typeof(string)};
             try
             {
@@ -37,7 +35,7 @@ namespace ProjectAlbion
                 harmony.Patch(AccessTools.Method(editor, "LoadAirgroupFromIni", signature),
                     prefix: new HarmonyMethod(typeof(MonarchWing), "BeforeDefault"));
             }
-            catch (Exception error) { logger.LogWarning("Monarch optional air group hook unavailable: " + error.Message); }
+            catch (Exception error) { UnityEngine.Debug.LogError("[Project Albion] Monarch optional air group hook unavailable: " + error.Message); }
         }
 
         internal static void BeforeDefault(object __instance, IniHandler __0, ref string __1)
@@ -65,11 +63,10 @@ namespace ProjectAlbion
                         { accepted = true; break; }
                     }
                 if (accepted) __1 = Alternate;
-                log.LogInfo("Monarch default air group " + (accepted ? Lightning : Harrier));
             }
             catch (Exception ex)
             {
-                if (!warned) { warned = true; log.LogWarning("Monarch air group check: " + ex.Message); }
+                if (!warned) { warned = true; UnityEngine.Debug.LogError("[Project Albion] Monarch air group check: " + ex.Message); }
             }
         }
     }

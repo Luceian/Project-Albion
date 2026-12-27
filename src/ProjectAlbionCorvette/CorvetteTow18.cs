@@ -23,13 +23,13 @@ namespace AlbionCorvette
         }
         private static void BeforeUpdate(TowedSystem __instance)
         {
-            try{Find(__instance);}catch(Exception e){if(!failed){failed=true;Runtime.Log.LogError("Corvette tow ramp initialization: "+e);}}
+            try{Find(__instance);}catch(Exception e){if(!failed){failed=true;UnityEngine.Debug.LogError("[Project Albion] Corvette tow ramp initialization: "+e);}}
         }
         private static bool BeforeDeploy(TowedSystem __instance,ref bool __result)
         {
             if(__instance._baseObject==null || !ShipScope.IsAlbion(__instance._baseObject.getObjectIniName()))return true;
             try{RampRig rig=Find(__instance);if(rig!=null && rig.Ready(__instance))return true;}
-            catch(Exception e){if(!failed){failed=true;Runtime.Log.LogError("Corvette tow deployment held: "+e);}}
+            catch(Exception e){if(!failed){failed=true;UnityEngine.Debug.LogError("[Project Albion] Corvette tow deployment held: "+e);}}
             __result=false;return false;
         }
     }
@@ -64,7 +64,7 @@ namespace AlbionCorvette
                 GameObject g=new GameObject("Corvette "+kind+" payout line");g.layer=root.gameObject.layer;g.transform.SetParent(root,false);
                 slot.Payout=g.AddComponent<LineRenderer>();slot.Payout.useWorldSpace=false;slot.Payout.positionCount=2;slot.Payout.startWidth=slot.Payout.endWidth=.014f*S;slot.Payout.sharedMaterial=cableMaterial;slot.Payout.enabled=false;
             }
-            bound=true;Runtime.Log.LogInfo("Corvette independent sonar/decoy ramps bound; nose-origin cable attachments.");
+            bound=true;
         }
         internal void Attach(TowedSystem native)
         {

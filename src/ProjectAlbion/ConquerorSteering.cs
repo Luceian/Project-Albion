@@ -1,6 +1,5 @@
 using System;
 using System.Runtime.CompilerServices;
-using BepInEx.Logging;
 using HarmonyLib;
 using SeaPower;
 using UnityEngine;
@@ -10,7 +9,6 @@ namespace ProjectAlbion.Workshop
     internal static class ConquerorSteering
     {
         const string Id = "projectalbion.conqueror.steering";
-        static ManualLogSource log;
         static Harmony active;
         static bool warned;
         static ConditionalWeakTable<Compartments, Bank> states =
@@ -24,16 +22,16 @@ namespace ProjectAlbion.Workshop
             states = new ConditionalWeakTable<Compartments, Bank>();
         }
 
-        internal static void Install(ManualLogSource logger)
+        internal static void Install()
         {
             if (active != null) return;
-            log = logger;
+
             var h = new Harmony(Id);
             try
             {
                 if (Harmony.HasAnyPatches("projectalbion.conqueror.rolltest08") || Harmony.HasAnyPatches(Id))
                 {
-                    log.LogWarning("Conqueror steering already loaded. Disable any separate roll test.");
+                    UnityEngine.Debug.LogError("[Project Albion] Conqueror steering already loaded. Disable any separate roll test.");
                     return;
                 }
                 var type = typeof(Compartments);
@@ -47,9 +45,8 @@ namespace ProjectAlbion.Workshop
                 h.Patch(points, postfix: new HarmonyMethod(typeof(ConquerorSteering), nameof(Sample)));
                 h.Patch(steer, prefix: new HarmonyMethod(typeof(ConquerorSteering), nameof(Steer)));
                 active = h;
-                log.LogInfo("Conqueror steering active. Turn bank limited to +/-8 degrees. Natural list unrestricted.");
             }
-            catch (Exception e) { h.UnpatchSelf(); log.LogError(e); }
+            catch (Exception e) { h.UnpatchSelf(); UnityEngine.Debug.LogError("[Project Albion] " + e); }
         }
 
         static bool Terminal(Vessel ship, Compartments c)
@@ -59,7 +56,7 @@ namespace ProjectAlbion.Workshop
 
         static void Error(Exception e)
         {
-            if (!warned) { warned = true; log.LogError(e); }
+            if (!warned) { warned = true; UnityEngine.Debug.LogError("[Project Albion] " + e); }
         }
 
         // The first argument is the signed turn input. Pitch and lift pass through
@@ -70,7 +67,7 @@ namespace ProjectAlbion.Workshop
             {
                 var c = __instance;
                 var ship = c._baseObject as Vessel;
-                if (ship == null || ship.getObjectIniName() != "alb_cg_conqueror") return;
+                if (ship == null || (ship.getObjectIniName() != "alb_cg_conqueror" && ship.getObjectIniName() != "alb_cg_conqueror_mk2")) return;
                 if (Terminal(ship,c) || GameTime.TimeCompression > 100f)
                 {
                     // Native sinking inherits the current pose. Accelerated mode resets its own pose.

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using AnchorChain;
-using BepInEx.Logging;
 using HarmonyLib;
 using SeaPower;
 using UnityEngine;
@@ -21,20 +20,18 @@ namespace AlbionCorvette
     }
     public sealed class Runtime : MonoBehaviour
     {
-        internal static ManualLogSource Log;
         private Harmony patch;
         private static bool failed;
         private void Start()
         {
-            Log = BepInEx.Logging.Logger.CreateLogSource("Project Albion Corvette");
+
             patch = new Harmony("albion.corvette.test01");
             try
             {
                 patch.Patch(AccessTools.Method(typeof(Vessel), "OnUpdateEveryFrame"), postfix:new HarmonyMethod(typeof(Runtime), "AfterVesselUpdate"));
                 TowIntegration.Install(patch);
-                Log.LogInfo("Project Albion Corvette module 1.1.0 ready: scoped acv_corvette visuals, exhaust, night lamps and independent stern towing ramps.");
             }
-            catch(Exception e) { patch.UnpatchSelf(); Log.LogError("Corvette initialization failed: "+e); }
+            catch(Exception e) { patch.UnpatchSelf(); UnityEngine.Debug.LogError("[Project Albion] Corvette initialization failed: "+e); }
         }
         private static void AfterVesselUpdate(Vessel __instance)
         {
@@ -45,7 +42,7 @@ namespace AlbionCorvette
                 if (controller == null) { controller=__instance.gameObject.AddComponent<Visuals>(); controller.Initialize(__instance); }
                 controller.Tick();
             }
-            catch(Exception e) { if(!failed) { failed=true; Log.LogError("Corvette visuals stopped safely; native systems retained: "+e); } }
+            catch(Exception e) { if(!failed) { failed=true; UnityEngine.Debug.LogError("[Project Albion] Corvette visuals stopped safely; native systems retained: "+e); } }
         }
         private void OnDestroy() { if(patch!=null)patch.UnpatchSelf(); }
     }
@@ -62,10 +59,10 @@ namespace AlbionCorvette
         public void Initialize(Vessel owner)
         {
             vessel=owner;
-            try { BindLamps(); } catch(Exception e) { Runtime.Log.LogWarning("Corvette lamps unavailable: "+e.Message); }
-            try { BindSmoke(); } catch(Exception e) { Runtime.Log.LogWarning("Corvette exhaust unavailable: "+e.Message); }
-            try { jets=new JetWash(vessel); } catch(Exception e) { Runtime.Log.LogWarning("Corvette jet wash unavailable: "+e.Message); }
-            ready=true;Runtime.Log.LogInfo("Corvette visual instance bound: "+smoke.Count+" exhaust outlets, "+lenses.Count+" lens groups.");
+            try { BindLamps(); } catch(Exception e) { UnityEngine.Debug.LogError("[Project Albion] Corvette lamps unavailable: "+e.Message); }
+            try { BindSmoke(); } catch(Exception e) { UnityEngine.Debug.LogError("[Project Albion] Corvette exhaust unavailable: "+e.Message); }
+            try { jets=new JetWash(vessel); } catch(Exception e) { UnityEngine.Debug.LogError("[Project Albion] Corvette jet wash unavailable: "+e.Message); }
+            ready=true;
         }
         void BindLamps()
         {

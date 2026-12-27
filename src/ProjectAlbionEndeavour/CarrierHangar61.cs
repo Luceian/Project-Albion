@@ -2,10 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using SeaPower;
-#if !HANGAR_TEST
 using HarmonyLib;
 using UnityEngine;
-#endif
 
 namespace AlbionCarrierTest
 {
@@ -70,7 +68,6 @@ namespace AlbionCarrierTest
             }
         }
     }
-#if !HANGAR_TEST
     internal static class HangarIntegration
     {
         private static bool failed;
@@ -90,28 +87,31 @@ namespace AlbionCarrierTest
             }
             catch(Exception ex)
             {
-                if(!failed){failed=true;Runtime.Log.LogError("Hangar display attachment failed; native flight deck unchanged: "+ex);}
+                if(!failed){failed=true;UnityEngine.Debug.LogError("[Project Albion] Hangar display attachment failed; native flight deck unchanged: "+ex);}
             }
         }
     }
     public sealed class HangarDisplay : MonoBehaviour
     {
         internal FlightDeck Deck;
-        private Transform[] slots=new Transform[8];
-        private GameObject[] displayed=new GameObject[8];
-        private string[] current=new string[8];
+        private Transform[] slots;
+        private GameObject[] displayed;
+        private string[] current;
         private readonly Dictionary<string,MeshFilter[]> templates=new Dictionary<string,MeshFilter[]>();
         private readonly HashSet<string> warned=new HashSet<string>();
         private readonly Dictionary<string,int> counts=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string,int> remaining=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<FlightDeckTask> taskScratch=new HashSet<FlightDeckTask>();
-        private readonly string[] plan=new string[8];
+        private string[] plan;
         private bool ready;
         private bool Bind()
         {
             if(Deck==null || Deck._baseObject==null || Deck._baseObject._obp==null)return false;
             var objects=Deck._baseObject._obp._objectsDictionary;
-            for(int i=0;i<8;i++)
+            // Preserve the eight-space display for the previous ship definition.
+            int capacity=objects.ContainsKey("ACT_HangarSlot09") ? 16 : 8;
+            if(slots==null || slots.Length!=capacity)slots=new Transform[capacity];
+            for(int i=0;i<capacity;i++)
             {
                 GameObject slot;if(!objects.TryGetValue("ACT_HangarSlot"+(i+1).ToString("00"),out slot) || slot==null)return false;
                 slots[i]=slot.transform;
@@ -127,8 +127,11 @@ namespace AlbionCarrierTest
                 // its parent stays invertible during native loading.
                 template.SetActive(false);
             }
+            displayed=new GameObject[capacity];
+            current=new string[capacity];
+            plan=new string[capacity];
             ready=true;
-            Runtime.Log.LogInfo("Endeavour live hangar bound: eight spaces, folded HAS.1/AH.2; inventory read only.");
+
             return true;
         }
         private GameObject Build(string type,int index)
@@ -142,7 +145,7 @@ namespace AlbionCarrierTest
                 var renderer=src.GetComponent<MeshRenderer>();if(renderer==null)continue;
                 var part=new GameObject(src.sharedMesh.name);part.layer=src.gameObject.layer;part.transform.SetParent(root.transform,false);
                 // Assets are baked in aircraft-local coordinates. Sharing the
-                // native meshes/materials avoids eight duplicate allocations.
+                // native meshes/materials avoids duplicating the assets.
                 part.AddComponent<MeshFilter>().sharedMesh=src.sharedMesh;
                 var dst=part.AddComponent<MeshRenderer>();dst.sharedMaterials=renderer.sharedMaterials;
                 dst.shadowCastingMode=renderer.shadowCastingMode;dst.receiveShadows=renderer.receiveShadows;
@@ -158,7 +161,7 @@ namespace AlbionCarrierTest
                 HangarInventory.Read(Deck,counts,taskScratch);
                 foreach(var pair in counts)
                     if(!templates.ContainsKey(pair.Key) && warned.Add(pair.Key))
-                        Runtime.Log.LogWarning("No parked visual for "+pair.Key+"; leaving its hangar space unrepresented. Native aircraft retained.");
+                        UnityEngine.Debug.LogError("[Project Albion] No parked visual for "+pair.Key+"; leaving its hangar space unrepresented. Native aircraft retained.");
                 HangarInventory.Plan(current,counts,plan,remaining);
                 for(int i=0;i<plan.Length;i++)
                 {
@@ -171,11 +174,12 @@ namespace AlbionCarrierTest
             catch(Exception ex)
             {
                 Clear();enabled=false;
-                Runtime.Log.LogError("Endeavour hangar visuals disabled; native aircraft operations unchanged: "+ex);
+                UnityEngine.Debug.LogError("[Project Albion] Endeavour hangar visuals disabled; native aircraft operations unchanged: "+ex);
             }
         }
         private void Clear()
         {
+            if(displayed==null)return;
             for(int i=0;i<displayed.Length;i++)
             {
                 if(displayed[i]!=null){displayed[i].SetActive(false);Destroy(displayed[i]);displayed[i]=null;}
@@ -184,5 +188,4 @@ namespace AlbionCarrierTest
         }
         private void OnDestroy(){Clear();}
     }
-#endif
 }

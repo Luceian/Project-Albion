@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using System.Reflection;
 using AnchorChain;
-using BepInEx.Logging;
 using HarmonyLib;
 using SeaPower;
 
@@ -22,13 +21,12 @@ namespace ProjectAlbion.CaliburnSurfaceFix
     {
         private static readonly MethodInfo Clone = typeof(object).GetMethod("MemberwiseClone", BindingFlags.NonPublic | BindingFlags.Instance);
         private static Harmony harmony;
-        private static ManualLogSource log;
         private static bool failed;
 
         public static void Install()
         {
             if (harmony != null) return;
-            log = BepInEx.Logging.Logger.CreateLogSource("Albion Caliburn Surface Approach");
+
             var candidate = new Harmony("projectalbion.caliburnsurface");
             try
             {
@@ -36,12 +34,11 @@ namespace ProjectAlbion.CaliburnSurfaceFix
                 if (target == null || Clone == null) throw new MissingMethodException("Native missile route builder is unavailable");
                 candidate.Patch(target, prefix: new HarmonyMethod(typeof(SurfaceApproach), "BeforeWaypoints"));
                 harmony = candidate;
-                log.LogInfo("Caliburn surface approach 1.0.0 ready: ship-target terminal descent; air-target routes unchanged.");
             }
             catch (Exception e)
             {
                 candidate.UnpatchSelf();
-                log.LogError("Caliburn surface approach unavailable; native behavior retained: " + e.Message);
+                UnityEngine.Debug.LogError("[Project Albion] Caliburn surface approach unavailable; native behavior retained: " + e.Message);
             }
         }
 
@@ -78,7 +75,7 @@ namespace ProjectAlbion.CaliburnSurfaceFix
             catch (Exception e)
             {
                 failed = true;
-                if (log != null) log.LogError("Caliburn route adjustment disabled; native behavior retained: " + e.Message);
+                UnityEngine.Debug.LogError("[Project Albion] Caliburn route adjustment disabled; native behavior retained: " + e.Message);
             }
         }
     }

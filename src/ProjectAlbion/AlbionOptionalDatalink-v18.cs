@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using BepInEx.Logging;
 using HarmonyLib;
 using SeaPower;
 using UnityEngine;
@@ -19,11 +18,10 @@ namespace AlbionMissileFlight
         private static readonly ConditionalWeakTable<Missile,LinkState> flights = new ConditionalWeakTable<Missile,LinkState>();
         private static readonly MethodInfo clone = AccessTools.Method(typeof(object), "MemberwiseClone");
         private static MethodInfo activate;
-        private static ManualLogSource log;
 
-        public static void Install(Harmony harmony, ManualLogSource logger)
+        public static void Install(Harmony harmony)
         {
-            log=logger;
+
             activate=AccessTools.Method(typeof(WeaponBase),"SetGuidanceSystem",new Type[]{typeof(ObjectBase),typeof(bool)});
             if(activate==null || clone==null) throw new MissingMethodException("Optional datalink attachment API unavailable");
             Patch(harmony,typeof(AmmunitionParameters),"loadWeaponParameters","ReadOption",false,new Type[]{typeof(IniHandler)});
@@ -72,7 +70,7 @@ namespace AlbionMissileFlight
                 flights.GetOrCreateValue(__instance);
                 TryAttach(__instance);
             }
-            catch(Exception e){ log.LogError("Optional datalink setup failed; native autonomous launch retained: "+e.Message); }
+            catch(Exception e){ UnityEngine.Debug.LogError("[Project Albion] Optional datalink setup failed; native autonomous launch retained: "+e.Message); }
         }
         private static void BeforeUpdate(Missile __instance)
         {
@@ -82,7 +80,7 @@ namespace AlbionMissileFlight
             if(now<s.NextAttempt) return;
             s.NextAttempt=now+1.0;
             try{TryAttach(__instance);}
-            catch(Exception e){s.Failed=true;log.LogError("Optional datalink retry disabled for missile: "+e.Message);}
+            catch(Exception e){s.Failed=true;UnityEngine.Debug.LogError("[Project Albion] Optional datalink retry disabled for missile: "+e.Message);}
         }
         private static void TryAttach(Missile missile)
         {

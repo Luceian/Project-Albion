@@ -7,22 +7,21 @@ namespace AlbionFleetDamage.Conqueror {
   internal readonly SpawnAudit SpawnCheck=new SpawnAudit();
   internal readonly string Key,Name;internal readonly bool Port;internal readonly float X;
   internal readonly GameObject[] Groups=new GameObject[4];internal FloodingCompartment Native;
-  internal float Current=float.NaN,Worst=float.NaN;internal int State=-1,Index=-1;
+  internal float Worst=float.NaN;internal int State=-1,Index=-1;
   internal readonly int Expected;
   internal readonly List<GameObject>[] Children={new List<GameObject>(),new List<GameObject>(),new List<GameObject>(),new List<GameObject>()};
   internal bool Visual;
   internal int EnabledStage=-1;
-  internal string Note,PartIssue="";
+  internal string PartIssue="";
   internal Room(string key,string name,bool port,float x,int expected){Expected=expected;Key=key;Name=name;Port=port;X=x;}
-  internal string Side {get{return Port?"Port":"Starboard";}}
  }
  public sealed class Controller:MonoBehaviour {
-  internal Vessel Owner;internal string Status="Loading six rooms";
+  internal Vessel Owner;
   internal readonly Room[] Rooms={new Room("A","Electrical workshop",true,-4.5f,3),new Room("B","Pump room",false,-37.5f,4),new Room("C","Bridge",false,16.0f,3),new Room("D","Port hangar",true,-56.5f,4),new Room("E","Damage control stores",false,42.5f,2),new Room("F","Radio workshop",true,25.3f,2)};
   internal static readonly string[] RoomParts=new string[]{"ACQ_A_State0_201","ACQ_A_State0_202","ACQ_A_State0_203","ACQ_A_State0_204","ACQ_B_State0_205","ACQ_B_State0_206","ACQ_B_State0_207","ACQ_B_State0_208","ACQ_B_State0_209","ACQ_B_State0_210","ACQ_B_State0_211","ACQ_C_State0_212","ACQ_C_State0_213","ACQ_C_State0_214","ACQ_C_State0_215","ACQ_C_State0_216","ACQ_D_State0_217","ACQ_D_State0_218","ACQ_D_State0_219","ACQ_D_State0_220","ACQ_D_State0_221","ACQ_D_State0_222","ACQ_D_State0_223","ACQ_E_State0_224","ACQ_E_State0_225","ACQ_E_State0_226","ACQ_E_State0_227","ACQ_F_State0_228","ACQ_F_State0_229","ACQ_F_State0_230","ACQ_F_State0_231","ACQ_A_State1_232","ACQ_A_State1_233","ACQ_A_State1_234","ACQ_A_State1_235","ACQ_B_State1_236","ACQ_B_State1_237","ACQ_B_State1_238","ACQ_B_State1_239","ACQ_B_State1_240","ACQ_B_State1_241","ACQ_B_State1_242","ACQ_C_State1_243","ACQ_C_State1_244","ACQ_C_State1_245","ACQ_C_State1_246","ACQ_C_State1_247","ACQ_D_State1_248","ACQ_D_State1_249","ACQ_D_State1_250","ACQ_D_State1_251","ACQ_D_State1_252","ACQ_D_State1_253","ACQ_D_State1_254","ACQ_E_State1_255","ACQ_E_State1_256","ACQ_E_State1_257","ACQ_E_State1_258","ACQ_F_State1_259","ACQ_F_State1_260","ACQ_F_State1_261","ACQ_F_State1_262","ACQ_A_State2_263","ACQ_A_State2_264","ACQ_A_State2_265","ACQ_A_State2_266","ACQ_B_State2_267","ACQ_B_State2_268","ACQ_B_State2_269","ACQ_B_State2_270","ACQ_B_State2_271","ACQ_B_State2_272","ACQ_B_State2_273","ACQ_C_State2_274","ACQ_C_State2_275","ACQ_C_State2_276","ACQ_C_State2_277","ACQ_C_State2_278","ACQ_D_State2_279","ACQ_D_State2_280","ACQ_D_State2_281","ACQ_D_State2_282","ACQ_D_State2_283","ACQ_D_State2_284","ACQ_D_State2_285","ACQ_E_State2_286","ACQ_E_State2_287","ACQ_E_State2_288","ACQ_E_State2_289","ACQ_F_State2_290","ACQ_F_State2_291","ACQ_F_State2_292","ACQ_F_State2_293","ACQ_A_State3_294","ACQ_A_State3_295","ACQ_A_State3_296","ACQ_A_State3_297","ACQ_B_State3_298","ACQ_B_State3_299","ACQ_B_State3_300","ACQ_B_State3_301","ACQ_B_State3_302","ACQ_B_State3_303","ACQ_B_State3_304","ACQ_C_State3_305","ACQ_C_State3_306","ACQ_C_State3_307","ACQ_C_State3_308","ACQ_D_State3_309","ACQ_D_State3_310","ACQ_D_State3_311","ACQ_D_State3_312","ACQ_D_State3_313","ACQ_D_State3_314","ACQ_D_State3_315","ACQ_E_State3_316","ACQ_E_State3_317","ACQ_E_State3_318","ACQ_E_State3_319","ACQ_F_State3_320","ACQ_F_State3_321","ACQ_F_State3_322","ACQ_F_State3_323"};
   float nextBind,nextSample;
   bool complete;
-  string summary,lastError;
+  string lastError;
   internal void Bind(Vessel v){Owner=v;}
   GameObject Find(string key,ref Dictionary<string,GameObject> hierarchy){
    GameObject obj;
@@ -67,10 +66,8 @@ namespace AlbionFleetDamage.Conqueror {
    var c=Owner.Compartments;
    var a=c==null?null:(r.Port?c._portCompartments:c._starboardCompartments);
    r.Index=-1;r.Native=null;
-   string info="no native records";
    if(a!=null){
     int count=a.Length;
-    info="records="+count+" reported="+c._compartmentsCount;
     // Conqueror's native five bow-to-stern slots. Derive from the full collider,
     // independent of bounds sampled from the small primary visual at startup.
     if(count==5)r.Index=r.Expected;
@@ -80,20 +77,13 @@ namespace AlbionFleetDamage.Conqueror {
       var p=a[i];
       if(p==null||p._maxPosition==p._minPosition)continue;
       if(z>=Math.Min(p._minPosition,p._maxPosition)&&z<=Math.Max(p._minPosition,p._maxPosition)){
-       if(r.Index>0){r.Index=-1;info+=" ambiguous bounds";break;}
+       if(r.Index>0){r.Index=-1;break;}
        r.Index=i+1;
       }
      }
     }
     if(r.Index>0)r.Native=a[r.Index-1];
-    if(r.Native!=null){
-     var p=r.Native;
-     info+=" bounds="+p._minPosition+".."+p._maxPosition+" max="+p._maxIntegrity;
-     if(!(r.X*.01488094f>=Math.Min(p._minPosition,p._maxPosition)&&r.X*.01488094f<=Math.Max(p._minPosition,p._maxPosition)))info+=" (station outside live bounds)";
-    }
    }
-   string note=r.Side+" "+r.Index+" "+info+(Current(r)?"":" waiting for integrity")+(r.Visual?"":" waiting for visuals")+r.PartIssue;
-   if(note!=r.Note){Entry.Trace(Owner.DisplayNameFull+" room "+r.Key+" "+r.Name+" "+note);r.Note=note;}
   }
   void Resolve(){
    Dictionary<string,GameObject> hierarchy=null;
@@ -119,32 +109,27 @@ namespace AlbionFleetDamage.Conqueror {
      bool resolve=!complete&&now>=nextBind;
      if(complete)foreach(var r in Rooms)if(!Current(r)){resolve=true;break;}
      if(resolve){nextBind=now+1;Resolve();}
-     int ready=0;string waiting="";
      foreach(var r in Rooms){
       if(!Current(r)){
-       complete=false;r.Current=r.Worst=float.NaN;
-       waiting+=" "+r.Key+" data";continue;
+       complete=false;r.Worst=float.NaN;
+       continue;
       }
       var p=r.Native;
-      r.Current=Mathf.Clamp(100*p._currentIntegrity/p._maxIntegrity,0,100);
+
       r.Worst=Rules.Worst(p._currentIntegrity,p._lowestIntegrity,p._maxIntegrity);
-      if(!r.Visual){waiting+=" "+r.Key+" model";continue;}
-      ready++;
+      if(!r.Visual){continue;}
       int stage=Owner.IsDestroyed?3:Rules.Stage(r.Worst);
-      r.SpawnCheck.CheckRoom(Owner.DisplayNameFull,r.Key,stage,r.Groups,r.Children,Owner.IsDestroyed);
+      r.SpawnCheck.CheckRoom(stage,r.Groups,r.Children,Owner.IsDestroyed);
       if(stage!=r.State){
        r.State=stage;
-       Entry.Trace(Owner.DisplayNameFull+": "+r.Key+" "+r.Side+" "+r.Index+" current="+r.Current.ToString("F1")+" worst="+r.Worst.ToString("F1")+" stage="+stage+" destroyed="+Owner.IsDestroyed);
       }
      }
-     Status="Rooms "+ready+"/6"+(ready<6?" — retrying:"+waiting:Owner.IsDestroyed?" — full wreck active":!complete?" — using available model parts, see log":" — following damage history on both sides");
-     if(summary!=Status){summary=Status;Entry.Trace(Owner.DisplayNameFull+": "+Status);}
     }
     foreach(var r in Rooms)Apply(r,Math.Max(0,r.State));
     lastError=null;
    }catch(Exception e){
-    Status="Room update failed — retrying, see log";
-    if(lastError!=e.Message){lastError=e.Message;Entry.Log.LogError(Owner.DisplayNameFull+" "+e);}
+
+    if(lastError!=e.Message){lastError=e.Message;UnityEngine.Debug.LogError("[Project Albion] " + Owner.DisplayNameFull+" "+e);}
    }
   }
   void Apply(Room r,int stage){
@@ -168,7 +153,7 @@ namespace AlbionFleetDamage.Conqueror {
   void OnDestroy(){Owner=null;foreach(var r in Rooms)r.Native=null;}
  }
  internal sealed class WeaponVisual {
-  internal string Name,System,Binding;internal string[] Original,Replacement,Sections;internal WeaponSystem Native;internal int LastVisual=-1;
+  internal string Name,System;internal string[] Original,Replacement,Sections;internal WeaponSystem Native;internal int LastVisual=-1;
   internal readonly List<Renderer> Before=new List<Renderer>(),After=new List<Renderer>();
   internal WeaponVisual(string n,string s,string[] a,string[] b,string[] sections){Name=n;System=s;Original=a;Replacement=b;Sections=sections;}
  }
@@ -178,7 +163,7 @@ namespace AlbionFleetDamage.Conqueror {
   readonly Dictionary<Renderer,bool> initial=new Dictionary<Renderer,bool>();
   readonly List<Material> materials=new List<Material>();
   internal readonly WeaponVisual[] Weapons=MakeWeapons();
-  bool failed;int tries,lastMode=-1,mapped;float retry;
+  bool failed;int tries;float retry;
   internal void Bind(Vessel v){Owner=v;TryBind();}
   GameObject Find(string n){GameObject o;return Owner!=null&&Owner.VP!=null&&Owner.VP._objectsDictionary!=null&&Owner.VP._objectsDictionary.TryGetValue(n,out o)?o:null;}
   Renderer[] Meshes(GameObject g){var a=new List<Renderer>();if(g!=null){a.AddRange(g.GetComponentsInChildren<MeshRenderer>(true));a.AddRange(g.GetComponentsInChildren<SkinnedMeshRenderer>(true));}return a.ToArray();}
@@ -193,42 +178,33 @@ namespace AlbionFleetDamage.Conqueror {
    var added=new HashSet<Renderer>();
    for(int i=0;i<PartNames.Length;i++)foreach(var r in Meshes(Find(PartNames[i]))){
     if(!added.Add(r))continue;replacements.Add(r);if(PartNames[i].StartsWith("ACQ_Wreck_"))wreck.Add(r);
-    if(Tints[i]!=1){foreach(var m in r.materials){materials.Add(m);if(m.HasProperty("_Color"))m.SetColor("_Color",new Color(Tints[i],Tints[i],Tints[i],1));else Entry.Log.LogWarning("Wreck tint unavailable on "+m.name);}}
+    if(Tints[i]!=1){foreach(var m in r.materials){materials.Add(m);if(m.HasProperty("_Color"))m.SetColor("_Color",new Color(Tints[i],Tints[i],Tints[i],1));else UnityEngine.Debug.LogError("[Project Albion] Wreck tint unavailable on "+m.name);}}
    }
    foreach(var r in Meshes(Owner.gameObject))if(!added.Contains(r)){Remember(r);originals.Add(r);}
    foreach(var w in Weapons){foreach(var n in w.Original)foreach(var r in Meshes(Find(n)))if(!added.Contains(r)&&!w.Before.Contains(r))w.Before.Add(r);foreach(var n in w.Replacement)w.After.AddRange(Meshes(Find(n)));}
-   Ready=true;Entry.Trace(Owner.DisplayNameFull+": hull wreck independently bound, "+originals.Count+" original renderers, "+replacements.Count+" replacement renderers; weapon groups bound="+mapped+"/20");Apply();return true;
+   Ready=true;Apply();return true;
   }
-  bool MapSystems(){
-   var systems=Owner.VP._weaponSystems;mapped=0;
+  void MapSystems(){
+   var systems=Owner.VP._weaponSystems;
    foreach(var w in Weapons){w.Native=null;int matches=0;if(systems!=null)foreach(var s in systems)if(s!=null){foreach(var section in w.Sections)if(string.Equals(s._sectionName,section,StringComparison.OrdinalIgnoreCase)){w.Native=s;matches++;break;}}
-    if(matches!=1)w.Native=null;else mapped++;
-    string binding=w.Native!=null?w.Native._sectionName:matches>1?"AMBIGUOUS":"UNRESOLVED";
-    if(binding!=w.Binding){w.Binding=binding;if(w.Native!=null)Entry.Trace(Owner.DisplayNameFull+": "+w.Name+" binds "+binding);else{var available=new List<string>();if(systems!=null)foreach(var s in systems)if(s!=null)available.Add(s._sectionName);Entry.Log.LogWarning(Owner.DisplayNameFull+": "+w.Name+" "+binding+"; available="+string.Join(",",available.ToArray())+"; hull wreck remains independent");}}
-   }return mapped==Weapons.Length;
+    if(matches!=1)w.Native=null;
+   }
   }
-  void LateUpdate(){if(failed||Owner==null)return;try{if(!Ready){if(Time.unscaledTime<retry)return;retry=Time.unscaledTime+1;if(++tries>60)throw new InvalidOperationException("Wreck mesh binding timeout: "+Status);TryBind();return;}MapSystems();Apply();}catch(Exception e){failed=true;Ready=false;Restore();Status="Wreck controller stopped; check log";Entry.Log.LogError(e);}}
+  void LateUpdate(){if(failed||Owner==null)return;try{if(!Ready){if(Time.unscaledTime<retry)return;retry=Time.unscaledTime+1;if(++tries>60)throw new InvalidOperationException("Wreck mesh binding timeout: "+Status);TryBind();return;}MapSystems();Apply();}catch(Exception e){failed=true;Ready=false;Restore();UnityEngine.Debug.LogError("[Project Albion] " + e);}}
   void Set(IEnumerable<Renderer> rs,bool show){foreach(var r in rs)if(r!=null){r.forceRenderingOff=!show;if(show)r.enabled=true;}}
   readonly SpawnAudit spawnCheck=new SpawnAudit();
   void Apply(){
    bool whole=Owner.IsDestroyed;
    bool audit=spawnCheck.Due();
-   int mismatch=audit?SpawnAudit.Difference(wreck,whole):0;
-   if(audit)foreach(var test in Weapons){
-    bool broken=!whole && test.Native!=null && WreckRules.Weapon(test.Native.IsDestroyed,test.Native.Repairable,test.Native._alwaysRepairable);
-    mismatch+=SpawnAudit.Difference(test.After,broken);
-   }
    foreach(var r in originals)if(r!=null)r.forceRenderingOff=whole||initial[r];
    Set(replacements,false);Set(wreck,whole);
-   foreach(var w in Weapons){bool damaged=w.Native!=null&&WreckRules.Weapon(w.Native.IsDestroyed,w.Native.Repairable,w.Native._alwaysRepairable);if(damaged&&!whole){Set(w.Before,false);Set(w.After,true);}int visual=whole?2:damaged?1:0;if(visual!=w.LastVisual){w.LastVisual=visual;Entry.Trace(Owner.DisplayNameFull+": "+w.Name+" appearance="+visual+" native="+w.Binding+(w.Native==null?"":" integrity="+w.Native.CurrentIntegrityPercent.ToString("F1")+" destroyed="+w.Native.IsDestroyed+" repairable="+w.Native.Repairable+" alwaysRepairable="+w.Native._alwaysRepairable));}}
+   foreach(var w in Weapons){bool damaged=w.Native!=null&&WreckRules.Weapon(w.Native.IsDestroyed,w.Native.Repairable,w.Native._alwaysRepairable);if(damaged&&!whole){Set(w.Before,false);Set(w.After,true);}int visual=whole?2:damaged?1:0;w.LastVisual=visual;}
    if(audit){
     int remaining=SpawnAudit.Difference(wreck,whole);
     foreach(var test in Weapons)remaining+=SpawnAudit.Difference(test.After,test.LastVisual==1);
-    if(remaining>0)Entry.Log.LogWarning("Spawn visual mismatch "+Owner.DisplayNameFull+" remaining="+remaining);
-    else if(lastMode<0 || mismatch>0)Entry.Log.LogInfo("Spawn checked "+Owner.DisplayNameFull+" destroyed="+whole+" systems="+mapped+"/"+Weapons.Length+" reconciled="+mismatch);
+    if(spawnCheck.FinalPass&&!whole)foreach(var w in Weapons)if(w.Native==null)UnityEngine.Debug.LogError("[Project Albion] "+Owner.DisplayNameFull+" could not bind damaged model for "+w.Name);
+    if(remaining>0&&spawnCheck.FinalPass)UnityEngine.Debug.LogError("[Project Albion] Spawn visual mismatch "+Owner.DisplayNameFull+" remaining="+remaining);
    }
-   int mode=whole?2:0;if(mode!=lastMode){lastMode=mode;Entry.Trace(Owner.DisplayNameFull+": full wreck="+whole+", native destroyed="+Owner.IsDestroyed);}
-   Status=Owner.IsDestroyed?"Native ship destruction: full wreck":"Hull wreck ready; weapon groups bound "+mapped+"/20";
   }
   void Restore(){foreach(var kv in initial)if(kv.Key!=null)kv.Key.forceRenderingOff=kv.Value;Set(replacements,false);HideGenerated();}
   void OnDestroy(){Restore();foreach(var m in materials)if(m!=null)Destroy(m);materials.Clear();Owner=null;}

@@ -45,7 +45,7 @@ namespace AlbionCarrierTest
         private static void BeforeUpdate(TowedSystem __instance)
         {
             try { Find(__instance); }
-            catch(Exception e){if(!failed){failed=true;Runtime.Log.LogError("Shared towing rig initialization: "+e);}}
+            catch(Exception e){if(!failed){failed=true;UnityEngine.Debug.LogError("[Project Albion] Shared towing rig initialization: "+e);}}
         }
         private static bool BeforeDeploy(TowedSystem __instance,ref bool __result)
         {
@@ -58,7 +58,7 @@ namespace AlbionCarrierTest
             }
             catch(Exception e)
             {
-                if(!failed){failed=true;Runtime.Log.LogError("Shared towing launch held: "+e);}
+                if(!failed){failed=true;UnityEngine.Debug.LogError("[Project Albion] Shared towing launch held: "+e);}
                 __result=false;return false;
             }
         }
@@ -89,7 +89,6 @@ namespace AlbionCarrierTest
                 if(!nodes.ContainsKey(track.Name))throw new InvalidOperationException("Missing tow node "+track.Name);
             if(Stowed==null)throw new MissingFieldException("Native tow stow state");
             initialized=true;
-            Runtime.Log.LogInfo("Endeavour shared tow rig bound: abeam arm, above-water handoff, two native cables.");
         }
         internal void Attach(TowedSystem native)
         {
@@ -108,7 +107,6 @@ namespace AlbionCarrierTest
         private void Begin(int i,bool reverse)
         {
             active=i;last=i;recovering=reverse;phase=reverse?100:0;
-            Runtime.Log.LogInfo((reverse?"Recovering ":"Launching ")+(i==0?"towed decoy":"towed sonar")+" on shared gantry.");
         }
         private void LateUpdate()
         {

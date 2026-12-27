@@ -62,7 +62,6 @@ namespace AlbionCorvette
                 ParticleUtils.SetAutoDestroyAndCustomWorldSpace(go,false,null);
                 ps.Play(false);ps.Pause(false);ps.Simulate(0,false,true,false);
             }
-            Runtime.Log.LogInfo("Corvette waterjets: native water material, restrained outlet wash, 15-degree visual nozzle travel.");
         }
         internal void Tick(float load,float dt)
         {

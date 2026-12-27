@@ -2,10 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using SeaPower;
-#if !HANGAR_TEST
 using HarmonyLib;
 using UnityEngine;
-#endif
 
 namespace AlbionDestroyer
 {
@@ -70,7 +68,6 @@ namespace AlbionDestroyer
             }
         }
     }
-#if !HANGAR_TEST
     internal static class HangarIntegration
     {
         private static bool failed;
@@ -90,7 +87,7 @@ namespace AlbionDestroyer
             }
             catch(Exception ex)
             {
-                if(!failed){failed=true;Runtime.Log.LogError("Hangar display attachment failed; native flight deck unchanged: "+ex);}
+                if(!failed){failed=true;UnityEngine.Debug.LogError("[Project Albion] Hangar display attachment failed; native flight deck unchanged: "+ex);}
             }
         }
     }
@@ -128,7 +125,7 @@ namespace AlbionDestroyer
                 template.SetActive(false);
             }
             ready=true;
-            Runtime.Log.LogInfo("Destroyer live hangar bound: one space, folded HAS.1/AH.2; inventory read only.");
+
             return true;
         }
         private GameObject Build(string type,int index)
@@ -158,7 +155,7 @@ namespace AlbionDestroyer
                 HangarInventory.Read(Deck,counts,taskScratch);
                 foreach(var pair in counts)
                     if(!templates.ContainsKey(pair.Key) && warned.Add(pair.Key))
-                        Runtime.Log.LogWarning("No parked visual for "+pair.Key+"; leaving its hangar space unrepresented. Native aircraft retained.");
+                        UnityEngine.Debug.LogError("[Project Albion] No parked visual for "+pair.Key+"; leaving its hangar space unrepresented. Native aircraft retained.");
                 HangarInventory.Plan(current,counts,plan,remaining);
                 for(int i=0;i<plan.Length;i++)
                 {
@@ -171,7 +168,7 @@ namespace AlbionDestroyer
             catch(Exception ex)
             {
                 Clear();enabled=false;
-                Runtime.Log.LogError("Destroyer hangar visuals disabled; native aircraft operations unchanged: "+ex);
+                UnityEngine.Debug.LogError("[Project Albion] Destroyer hangar visuals disabled; native aircraft operations unchanged: "+ex);
             }
         }
         private void Clear()
@@ -184,5 +181,4 @@ namespace AlbionDestroyer
         }
         private void OnDestroy(){Clear();}
     }
-#endif
 }

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using AnchorChain;
-using BepInEx.Logging;
 using HarmonyLib;
 using SeaPower;
 using UnityEngine;
@@ -21,20 +20,18 @@ namespace AlbionFleetCarrier
     }
     public sealed class Runtime : MonoBehaviour
     {
-        internal static ManualLogSource Log;
         private Harmony patch;
         private static bool failed;
         private void Start()
         {
-            Log = BepInEx.Logging.Logger.CreateLogSource("Albion Fleet Carrier");
+
             patch = new Harmony("albion.fleetcarrier.test01");
             try
             {
                 patch.Patch(AccessTools.Method(typeof(Vessel), "OnUpdateEveryFrame"), postfix:new HarmonyMethod(typeof(Runtime), "AfterVesselUpdate"));
                 CarrierIntegration.Install(patch); 
-                Log.LogInfo("Monarch-class carrier ready: scoped afc_fleet_carrier visuals, exhaust, night lamps and native flight deck.");
             }
-            catch(Exception e) { patch.UnpatchSelf(); Log.LogError("Carrier initialization failed: "+e); }
+            catch(Exception e) { patch.UnpatchSelf(); UnityEngine.Debug.LogError("[Project Albion] Carrier initialization failed: "+e); }
         }
         private static void AfterVesselUpdate(Vessel __instance)
         {
@@ -45,7 +42,7 @@ namespace AlbionFleetCarrier
                 if (controller == null) { controller=__instance.gameObject.AddComponent<Visuals>(); controller.Initialize(__instance); }
                 controller.Tick();
             }
-            catch(Exception e) { if(!failed) { failed=true; Log.LogError("Carrier visuals stopped safely; native systems retained: "+e); } }
+            catch(Exception e) { if(!failed) { failed=true; UnityEngine.Debug.LogError("[Project Albion] Carrier visuals stopped safely; native systems retained: "+e); } }
         }
         private void OnDestroy() { if(patch!=null)patch.UnpatchSelf(); }
     }
@@ -63,10 +60,10 @@ namespace AlbionFleetCarrier
         public void Initialize(Vessel owner)
         {
             vessel=owner;
-            try { BindLamps(); } catch(Exception e) { Runtime.Log.LogWarning("Carrier lamps unavailable: "+e.Message); }
-            try { BindSmoke(); } catch(Exception e) { Runtime.Log.LogWarning("Carrier exhaust unavailable: "+e.Message); }
-            try { CarrierMemory.ReleaseTextureCopies(vessel.VP._objectResourcesRoot); } catch(Exception e) { Runtime.Log.LogWarning("Carrier texture memory cleanup skipped: "+e.Message); }
-            ready=true;Runtime.Log.LogInfo("Carrier visual instance bound: "+smoke.Count+" exhaust outlets, "+lenses.Count+" lens groups.");
+            try { BindLamps(); } catch(Exception e) { UnityEngine.Debug.LogError("[Project Albion] Carrier lamps unavailable: "+e.Message); }
+            try { BindSmoke(); } catch(Exception e) { UnityEngine.Debug.LogError("[Project Albion] Carrier exhaust unavailable: "+e.Message); }
+            try { CarrierMemory.ReleaseTextureCopies(vessel.VP._objectResourcesRoot); } catch(Exception e) { UnityEngine.Debug.LogError("[Project Albion] Carrier texture memory cleanup skipped: "+e.Message); }
+            ready=true;
         }
         void BindLamps()
         {

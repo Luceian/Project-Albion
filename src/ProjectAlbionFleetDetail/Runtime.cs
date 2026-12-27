@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using AnchorChain;
-using BepInEx.Logging;
 using HarmonyLib;
 using SeaPower;
 using UnityEngine;
@@ -20,7 +19,6 @@ namespace AlbionFleetRender {
  }
 
  public sealed class Runtime : MonoBehaviour {
-  internal static ManualLogSource Log;
   static readonly Dictionary<Vessel, Detail> tracked = new Dictionary<Vessel, Detail>();
   static readonly List<Vessel> stale = new List<Vessel>();
   static bool warned;
@@ -28,15 +26,14 @@ namespace AlbionFleetRender {
   float nextCheck;
 
   void Start() {
-   Log = BepInEx.Logging.Logger.CreateLogSource("Albion Fleet Detail");
+
    patch = new Harmony("albion.fleet.render01");
    try {
     patch.Patch(AccessTools.Method(typeof(Vessel), "OnUpdateEveryFrame"),
      postfix: new HarmonyMethod(typeof(Runtime), "Attach"));
-    Log.LogInfo("Fleet distance detail v0.2.1 ready: persistent host updates; geometry and thresholds retained; temporary profiling disabled.");
    } catch (Exception e) {
     patch.UnpatchSelf();
-    Log.LogError("Distance detail unavailable; original models retained: " + e);
+    UnityEngine.Debug.LogError("[Project Albion] Distance detail unavailable; original models retained: " + e);
    }
   }
 
@@ -48,7 +45,7 @@ namespace AlbionFleetRender {
     if (detail == null) { detail = __instance.gameObject.AddComponent<Detail>(); detail.Initialize(__instance); }
     tracked[__instance] = detail;
    } catch (Exception e) {
-    if (!warned) { warned = true; Log.LogWarning("Distance detail initialization skipped: " + e); }
+    if (!warned) { warned = true; UnityEngine.Debug.LogError("[Project Albion] Distance detail initialization skipped: " + e); }
    }
   }
 
@@ -138,9 +135,8 @@ namespace AlbionFleetRender {
     center = root.InverseTransformPoint(all.center);
     diameter = Mathf.Max(all.size.x, Mathf.Max(all.size.y, all.size.z));
     ready = true;
-    Runtime.Log.LogInfo(unit + ": distance meshes bound to " + parts.Count + " visual parts; close model retained.");
    } catch (Exception e) {
-    parts.Clear(); Runtime.Log.LogWarning(unit + ": original detail retained: " + e.Message);
+    parts.Clear(); UnityEngine.Debug.LogError("[Project Albion] " + unit + ": original detail retained: " + e.Message);
    }
   }
 
@@ -159,7 +155,7 @@ namespace AlbionFleetRender {
     Apply(Rules.Level(fraction, level)); status = "active";
    } catch (Exception e) {
     Apply(0); ready = false; status = "error";
-    Runtime.Log.LogWarning("Restored original ship meshes after distance-detail error: " + e.Message);
+    UnityEngine.Debug.LogError("[Project Albion] Restored original ship meshes after distance-detail error: " + e.Message);
    }
   }
 

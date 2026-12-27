@@ -2,14 +2,13 @@ using System;
 using System.Collections;
 using System.Reflection;
 using AnchorChain;
-using BepInEx.Logging;
 using HarmonyLib;
 using SeaPower;
 using UnityEngine;
 
 namespace AlbionCarrierTest
 {
-    [ACPlugin("albion.carrier.integration01", "Project Albion Endeavour and Arbalest", "1.0.1")]
+    [ACPlugin("albion.carrier.integration01", "Project Albion Endeavour and Arbalest", "1.0.2")]
     public sealed class Entry : IAnchorChainMod
     {
         public void TriggerEntryPoint()
@@ -23,24 +22,22 @@ namespace AlbionCarrierTest
     }
     public sealed class Runtime : MonoBehaviour
     {
-        internal static ManualLogSource Log;
         private Harmony harmony;
         private static bool failureLogged;
         private static readonly FieldInfo Launched = AccessTools.Field(typeof(WeaponBase), "_isLaunched");
         private void Start()
         {
-            Log = BepInEx.Logging.Logger.CreateLogSource("Project Albion Endeavour");
+
             harmony = new Harmony("albion.carrier.integration01");
             try
             {
                 harmony.Patch(AccessTools.Method(typeof(Missile), "OnUpdateEveryFrame"),
                     postfix: new HarmonyMethod(typeof(Runtime), "AfterMissileUpdate"));
-                
+
                 TowIntegration.Install(harmony);
                 HangarIntegration.Install(harmony);
-                Log.LogInfo("Project Albion Endeavour module 1.0.1 ready: Arbalest staging, shared tow systems and live Wyvern hangar. Scoped unit: act_helicopter_carrier; missile: act_arbalest_hm1.");
             }
-            catch (Exception e) { harmony.UnpatchSelf(); Log.LogError("Endeavour module initialization failed: " + e); }
+            catch (Exception e) { harmony.UnpatchSelf(); UnityEngine.Debug.LogError("[Project Albion] Endeavour module initialization failed: " + e); }
         }
         private static void AfterMissileUpdate(Missile __instance)
         {
@@ -54,13 +51,12 @@ namespace AlbionCarrierTest
             }
             catch (Exception e)
             {
-                if (!failureLogged) { failureLogged = true; Log.LogError("Arbalest visual integration failed; native flight retained: " + e); }
+                if (!failureLogged) { failureLogged = true; UnityEngine.Debug.LogError("[Project Albion] Arbalest visual integration failed; native flight retained: " + e); }
             }
         }
         private void OnDestroy()
         {
             if (harmony != null) harmony.UnpatchSelf();
-            
         }
     }
     public sealed class ArbalestStages : MonoBehaviour
@@ -87,7 +83,6 @@ namespace AlbionCarrierTest
                 throw new InvalidOperationException("Missing Arbalest model: boost="+(boost!=null)+", stage2="+(second!=null)+", booster="+(boosterTemplate!=null));
             second.localScale = Vector3.zero; boosterTemplate.localScale = Vector3.zero;
             ready = true;
-            Runtime.Log.LogInfo("Arbalest launch bound: full launch-and-climb stage, then complete stage two.");
         }
         public void Tick()
         {
@@ -136,7 +131,6 @@ namespace AlbionCarrierTest
                     else if (type == 1) AccessTools.Field(t,"startDelay").SetValue(effect, 0f);
                 }
             }
-            Runtime.Log.LogInfo("Arbalest booster separated; stage two remains intact to impact. Age " + age.ToString("F1") + " s.");
         }
     }
     public sealed class SpentBooster : MonoBehaviour

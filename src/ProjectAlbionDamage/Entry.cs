@@ -1,7 +1,6 @@
 using System;
 using AnchorChain;
 using HarmonyLib;
-using BepInEx.Logging;
 using SeaPower;
 using UnityEngine;
 
@@ -10,14 +9,11 @@ namespace AlbionFleetDamage
     [ACPlugin("projectalbion.fleet.damage", "Project Albion Fleet Damage", "1.0.1")]
     public sealed class Entry : IAnchorChainMod
     {
-        internal static ManualLogSource Log;
         private static bool installed, reported;
-        [System.Diagnostics.Conditional("ALBION_TRACE")]
-        internal static void Trace(string message) { Log.LogInfo(message); }
         public void TriggerEntryPoint()
         {
             if (installed) return;
-            Log = BepInEx.Logging.Logger.CreateLogSource("Albion Fleet Damage");
+
             var hooks = new Harmony("projectalbion.fleet.damage");
             try
             {
@@ -30,11 +26,10 @@ namespace AlbionFleetDamage
                     if (spawn == null) throw new MissingMethodException("ObjectsManager.SetFinalSettings");
                     hooks.Patch(spawn, postfix: new HarmonyMethod(typeof(Entry), "Spawn"));
                 }
-                catch (Exception e) { Log.LogWarning("Using first-frame spawn checks: " + e.Message); }
+                catch (Exception e) { UnityEngine.Debug.LogError("[Project Albion] Using first-frame spawn checks: " + e.Message); }
                 installed = true;
-                Log.LogInfo("Fleet damage ready for seven Albion classes. Intact spawn 1.0.1.");
             }
-            catch (Exception error) { hooks.UnpatchSelf(); Log.LogError(error); }
+            catch (Exception error) { hooks.UnpatchSelf(); UnityEngine.Debug.LogError("[Project Albion] " + error); }
         }
         private static void Bind<T,U>(Vessel v, Action<T,Vessel> rooms, Action<U,Vessel> wreck)
             where T : MonoBehaviour where U : MonoBehaviour
@@ -58,12 +53,13 @@ namespace AlbionFleetDamage
                 case "acv_corvette": Bind<Swift.Controller, Swift.WreckController>(v, (a,b) => a.Bind(b), (a,b) => a.Bind(b)); break;
                 case "ald_destroyer": Bind<Tempest.Controller, Tempest.WreckController>(v, (a,b) => a.Bind(b), (a,b) => a.Bind(b)); break;
                 case "alb_cg_conqueror": Bind<Conqueror.Controller, Conqueror.WreckController>(v, (a,b) => a.Bind(b), (a,b) => a.Bind(b)); break;
+                case "alb_cg_conqueror_mk2": Bind<CruiserII.Controller, CruiserII.WreckController>(v, (a,b) => a.Bind(b), (a,b) => a.Bind(b)); break;
                 case "act_helicopter_carrier": Bind<Endeavour.Controller, Endeavour.WreckController>(v, (a,b) => a.Bind(b), (a,b) => a.Bind(b)); break;
                 case "afc_fleet_carrier": Bind<Monarch.Controller, Monarch.WreckController>(v, (a,b) => a.Bind(b), (a,b) => a.Bind(b)); break;
                 case "abb_battleship_trials": Bind<Pendragon.Controller, Pendragon.WreckController>(v, (a,b) => a.Bind(b), (a,b) => a.Bind(b)); break;
                 }
             }
-            catch (Exception error) { if (!reported) { reported = true; Log.LogError(error); } }
+            catch (Exception error) { if (!reported) { reported = true; UnityEngine.Debug.LogError("[Project Albion] " + error); } }
         }
         private static void Submerged(Submarine __instance)
         {
@@ -74,7 +70,7 @@ namespace AlbionFleetDamage
                 if (v.GetComponent<Arawn.Controller>() == null) v.gameObject.AddComponent<Arawn.Controller>().Bind(v);
                 if (v.GetComponent<Arawn.WreckController>() == null) v.gameObject.AddComponent<Arawn.WreckController>().Bind(v);
             }
-            catch (Exception error) { if (!reported) { reported = true; Log.LogError(error); } }
+            catch (Exception error) { if (!reported) { reported = true; UnityEngine.Debug.LogError("[Project Albion] " + error); } }
         }
     }
 
@@ -97,6 +93,7 @@ namespace AlbionFleetDamage
     internal sealed class SpawnAudit
     {
         int pass;
+        internal bool FinalPass { get { return pass == 2; } }
         float next;
         internal bool Due()
         {
@@ -105,38 +102,33 @@ namespace AlbionFleetDamage
             pass++;
             return true;
         }
-        internal void CheckRoom(string ship, string key, int stage, GameObject[] groups,
+        internal void CheckRoom(int stage, GameObject[] groups,
             System.Collections.Generic.List<GameObject>[] children, bool destroyed)
         {
             if (!Due() || destroyed) return;
-            int changed = 0;
             for (int i=0; i<4; i++)
             {
                 bool show = i == stage;
                 var group = groups[i];
-                if (group != null && group.activeSelf != show) { group.SetActive(show); changed++; }
+                if (group != null && group.activeSelf != show) { group.SetActive(show); }
                 if (children != null)
                     foreach (var part in children[i])
                     {
                         if (part == null) continue;
-                        if (part.activeSelf != show) { part.SetActive(show); changed++; }
+                        if (part.activeSelf != show) { part.SetActive(show); }
                         if (show && (group == null || !part.transform.IsChildOf(group.transform)))
-                            changed += RestorePart(part);
+                            RestorePart(part);
                     }
-                if (show && group != null) changed += RestorePart(group);
+                if (show && group != null) RestorePart(group);
             }
-            if (changed>0 && pass==2)
-                Entry.Log.LogWarning("Spawn recheck " + ship + " room " + key + " restored stage " + stage + " (" + changed + " changes)");
         }
-        static int RestorePart(GameObject part)
+        static void RestorePart(GameObject part)
         {
-            int changed=0;
             foreach (var r in part.GetComponentsInChildren<Renderer>(true))
             {
                 if (!(r is MeshRenderer) && !(r is SkinnedMeshRenderer)) continue;
-                if (!r.enabled) { r.enabled=true; changed++; }
+                if (!r.enabled) { r.enabled=true; }
             }
-            return changed;
         }
         internal static int Difference(System.Collections.Generic.List<Renderer> parts, bool expected)
         {

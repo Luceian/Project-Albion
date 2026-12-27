@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using BepInEx;
-using BepInEx.Logging;
 using BepInEx.Configuration;
 using HarmonyLib;
 using SeaPower;
@@ -14,30 +13,29 @@ namespace ConquerorVisuals
     [BepInPlugin("local.conqueror.visuals", "Project Albion Visual Systems", "0.15.0")]
     public sealed class Plugin : BaseUnityPlugin
     {
-        internal static ManualLogSource Log;
         internal static ConfigEntry<NavigationLightMode> NavigationLights;
         private Harmony patch;
         private static bool attachError;
         private void Awake()
         {
-            Log = Logger;
+
             NavigationLights = Config.Bind("Navigation lights", "Mode", NavigationLightMode.Auto, "Auto follows sunset and sunrise. On and Off are manual overrides.");
             try
             {
                 patch = new Harmony("local.conqueror.visuals");
                 patch.Patch(AccessTools.Method(typeof(Vessel), "OnUpdateEveryFrame"),
                     postfix: new HarmonyMethod(typeof(Plugin), "AfterVesselUpdate"));
-                
-                AlbionSonar.Install(patch, Log);
-                Log.LogInfo("Project Albion v26 visual/audio systems ready: gentle Cavall and Avalon sonar; previous visuals retained.");
+
+                AlbionSonar.Install(patch);
             }
-            catch (Exception ex) { Log.LogError("Visual systems could not start: " + ex.Message); }
+            catch (Exception ex) { UnityEngine.Debug.LogError("[Project Albion] Visual systems could not start: " + ex.Message); }
         }
         private static void AfterVesselUpdate(Vessel __instance)
         {
+            ProjectAlbion.Workshop.Pennants.Observe(__instance);
             try
             {
-                if (__instance == null || __instance.getObjectIniName() != "alb_cg_conqueror") return;
+                if (__instance == null || (__instance.getObjectIniName() != "alb_cg_conqueror" && __instance.getObjectIniName() != "alb_cg_conqueror_mk2")) return;
                 if (__instance.VP == null || __instance.VP._objectResourcesRoot == null) return;
                 GameObject root = __instance.VP._objectResourcesRoot;
                 Motion controller = root.GetComponent<Motion>();
@@ -54,7 +52,7 @@ namespace ConquerorVisuals
             }
             catch (Exception ex)
             {
-                if (!attachError) { attachError = true; Log.LogError("Conqueror visual binding failed: " + ex.Message); }
+                if (!attachError) { attachError = true; UnityEngine.Debug.LogError("[Project Albion] Conqueror visual binding failed: " + ex.Message); }
             }
         }
         internal static Transform Find(Vessel owner, string name)
@@ -82,12 +80,9 @@ namespace ConquerorVisuals
         private float nextNavigationCheck;
         private float lastRudder = float.NaN;
         private float load, phase;
-        private float flowDiagnosticTime;
-        private bool flowDiagnosticWritten;
         private Material particlesMaterial;
         private int particleLayer = -1;
         private Texture2D particleTexture;
-        private bool nativeCavitationReady;
         private bool flagWindFailed;
         private bool navKnown, navOn, navDisabled;
         private readonly List<NavLens> navLenses = new List<NavLens>();
@@ -135,18 +130,17 @@ namespace ConquerorVisuals
                 BindFlag("CQ_Flag_Bow", 0.8f);
                 BindFlag("CQ_Flag_Main", 2f);
                 try { CreateEffects(); }
-                catch (Exception ex) { Plugin.Log.LogWarning("Conqueror particles unavailable; motion/flags remain enabled: " + ex.Message); }
+                catch (Exception ex) { UnityEngine.Debug.LogError("[Project Albion] Conqueror particles unavailable; motion/flags remain enabled: " + ex.Message); }
                 try { CreateSubmarineCavitation(); }
-                catch (Exception ex) { Plugin.Log.LogWarning("Albion submarine cavitation unavailable: " + ex.Message); }
+                catch (Exception ex) { UnityEngine.Debug.LogError("[Project Albion] Albion submarine cavitation unavailable: " + ex.Message); }
                 try { BindNavigationLights(); UpdateNavigationLights(); }
-                catch (Exception ex) { navDisabled = true; Plugin.Log.LogWarning("Albion navigation lights unavailable: " + ex.Message); }
+                catch (Exception ex) { navDisabled = true; UnityEngine.Debug.LogError("[Project Albion] Albion navigation lights unavailable: " + ex.Message); }
                 UpdateLinks();
                 ready = true;
-                Plugin.Log.LogInfo("Conqueror bound: 3 jets, 6 steering actuator pairs, 2 flags; " + smoke.Count + " exhaust outlets.");
             }
             catch (Exception ex)
             {
-                Plugin.Log.LogError("Conqueror visuals disabled for this vessel: " + ex.Message);
+                UnityEngine.Debug.LogError("[Project Albion] Conqueror visuals disabled for this vessel: " + ex.Message);
                 enabled = false;
             }
         }
@@ -188,7 +182,7 @@ namespace ConquerorVisuals
                 catch(Exception e)
                 {
                     flagWindFailed=true;
-                    Plugin.Log.LogWarning("Wind-aware flags unavailable; existing flutter retained: "+e.Message);
+                    UnityEngine.Debug.LogError("[Project Albion] Wind-aware flags unavailable; existing flutter retained: "+e.Message);
                 }
             }
                 phase = (phase + dt * 3f) % (Mathf.PI * 200);
@@ -215,7 +209,7 @@ namespace ConquerorVisuals
                 nativeRenderer.sharedMaterial.shader != null &&
                 nativeRenderer.sharedMaterial.shader.name == "MADFINGER/Environment/Lightmap + Wind")
             {
-                Plugin.Log.LogInfo(name + ": using stock waving shader and pinned stock flag mesh; CPU deformation disabled.");
+
                 return;
             }
             Transform node = Required(name);
@@ -309,26 +303,10 @@ namespace ConquerorVisuals
                     }
                     if (changed) ps.SetParticles(bubbleBuffer, count);
                 }
-                if (!flowDiagnosticWritten && load > 0.1f && nativeCavitationReady)
-                {
-                    flowDiagnosticTime += visualDt;
-                    if (flowDiagnosticTime >= 4)
-                    {
-                        flowDiagnosticWritten = true;
-                        int bubbles = 0, foam = 0;
-                        foreach (ParticleSystem p in bubbleSystems) bubbles += p.particleCount;
-                        foreach (Jet j in jets)
-                        {
-                            if (j.foam != null) foam += j.foam.particleCount;
-                        }
-                        Plugin.Log.LogInfo("Project Albion v08 jet effects active: bubbles=" + bubbles + "; surface foam=" + foam + "; load=" + load.ToString("F2") + "; source=usn_ssn_los_angeles_cavitation; underwater layer=18");
-                        if (bubbles + foam == 0) Plugin.Log.LogWarning("Project Albion v08 has no live jet particles after 4 seconds of thrust.");
-                    }
-                }
             }
             catch (Exception ex)
             {
-                Plugin.Log.LogError("Conqueror visual update stopped safely: " + ex.Message);
+                UnityEngine.Debug.LogError("[Project Albion] Conqueror visual update stopped safely: " + ex.Message);
                 enabled = false; // No repeated exception flood; native gameplay continues.
             }
         }
@@ -438,8 +416,6 @@ namespace ConquerorVisuals
                         // shared stock asset, its size or its particle behaviour.
                         Vector3 centre = shape.mesh.bounds.center;
                         shape.position = -(Quaternion.Euler(shape.rotation) * Vector3.Scale(centre, shape.scale));
-                        Plugin.Log.LogInfo("Albion jet emission aligned to " + jet.wash.name +
-                            "; corrected stock mesh centre=" + centre.ToString("F6"));
                     }
                     ParticleSystem.EmissionModule emission = ps.emission;
                     float nativeRate = 0;
@@ -466,8 +442,6 @@ namespace ConquerorVisuals
                 }
             }
             if (activeEmitters == 0) throw new InvalidOperationException("Native cavitation has no emitting systems");
-            nativeCavitationReady = true;
-            Plugin.Log.LogInfo("Albion v08: stock Los Angeles submarine cavitation bound to all 3 waterjet outlets; emitters=" + activeEmitters);
         }
         private void BindNavigationLights()
         {
@@ -508,9 +482,8 @@ namespace ConquerorVisuals
                 foreach (NavLens lamp in navLenses) if (lamp.renderer != null)
                     lamp.renderer.sharedMaterials = on ? lamp.night : lamp.originals;
                 navOn = on; navKnown = true;
-                Plugin.Log.LogInfo("Albion navigation lights " + (on ? "ON" : "OFF") + "; mode=" + Plugin.NavigationLights.Value + "; sun altitude=" + altitude.ToString("F2"));
             }
-            catch (Exception ex) { navDisabled = true; Plugin.Log.LogWarning("Albion navigation lights stopped safely: " + ex.Message); }
+            catch (Exception ex) { navDisabled = true; UnityEngine.Debug.LogError("[Project Albion] Albion navigation lights stopped safely: " + ex.Message); }
         }
         private ParticleSystem CreateSurfaceFoam(string name)
         {

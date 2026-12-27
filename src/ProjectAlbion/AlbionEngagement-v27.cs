@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using BepInEx.Logging;
 using HarmonyLib;
 using SeaPower;
 
@@ -22,14 +21,14 @@ namespace ProjectAlbion
             string id = Path.GetFileNameWithoutExtension(filename ?? "");
             return id == "acv_corvette" || id == "ald_destroyer" ||
                 id == "act_helicopter_carrier" || id == "afc_fleet_carrier" ||
-                id == "alb_cg_conqueror" || id == "alb_wyvern_has1" || id == "alb_wyvern_ah2";
+                id == "alb_cg_conqueror_mk2" || id == "alb_cg_conqueror" || id == "alb_wyvern_has1" || id == "alb_wyvern_ah2";
         }
         private static bool IsFree(ObjectBase unit)
         {
             return unit != null && !unit.IsDestroyed && IsAlbion(unit.getObjectIniName())
                 && unit._weaponStatus == ObjectBase.WeaponStatus.Free;
         }
-        public static void Install(ManualLogSource log)
+        public static void Install()
         {
             if (harmony != null) return;
             var candidate = new Harmony("projectalbion.weaponsfree");
@@ -44,12 +43,11 @@ namespace ProjectAlbion
                 candidate.Patch(resolved, postfix: new HarmonyMethod(typeof(Engagement), "ResolveDefault"));
                 candidate.Patch(ammo, prefix: new HarmonyMethod(typeof(Engagement), "IncludeSecondary"));
                 harmony = candidate;
-                log.LogInfo("Albion Weapons Free 1.1.0 ready: native combat launchers and scoped surface engagement defaults.");
             }
             catch (Exception e)
             {
                 candidate.UnpatchSelf();
-                log.LogError("Albion Weapons Free permissions unavailable; native doctrine retained: " + e.Message);
+                UnityEngine.Debug.LogError("[Project Albion] Albion Weapons Free permissions unavailable; native doctrine retained: " + e.Message);
             }
         }
         internal static void Uninstall()

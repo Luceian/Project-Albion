@@ -3,34 +3,31 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using BepInEx.Logging;
 using HarmonyLib;
 
 namespace ConquerorVisuals
 {
     internal static class WyvernPreload
     {
-        private static ManualLogSource log;
         private static bool reportedFailure;
 
-        internal static void Install(Harmony harmony, ManualLogSource logger)
+        internal static void Install(Harmony harmony)
         {
-            log = logger;
+
             try
             {
                 Type preloader = AccessTools.TypeByName("SeaPower.UnitAssetPreloader");
                 MethodInfo collect = preloader == null ? null : AccessTools.Method(preloader, "CollectMissionUnits");
                 if (collect == null || collect.ReturnType != typeof(List<ValueTuple<string, string, string>>))
                 {
-                    log.LogWarning("Wyvern preload extension unavailable on this game build; native loading is unchanged.");
+                    UnityEngine.Debug.LogError("[Project Albion] Wyvern preload extension unavailable on this game build; native loading is unchanged.");
                     return;
                 }
                 harmony.Patch(collect, postfix: new HarmonyMethod(typeof(WyvernPreload), "AfterCollect"));
-                log.LogInfo("Wyvern preload extension ready: carried HAS.1 and AH.2 assets join mission loading.");
             }
             catch (Exception ex)
             {
-                log.LogWarning("Wyvern preload extension could not start; native loading is unchanged: " + ex.Message);
+                UnityEngine.Debug.LogError("[Project Albion] Wyvern preload extension could not start; native loading is unchanged: " + ex.Message);
             }
         }
 
@@ -38,16 +35,15 @@ namespace ConquerorVisuals
         {
             try
             {
-                int added = AddMissingCarriedWyverns(__result);
-                if (added > 0)
-                    log.LogInfo("Wyvern preload: added " + added + " carried aircraft type(s) to the native mission asset queue.");
+                AddMissingCarriedWyverns(__result);
+
             }
             catch (Exception ex)
             {
                 if (!reportedFailure)
                 {
                     reportedFailure = true;
-                    log.LogWarning("Wyvern preload extension skipped: " + ex.Message);
+                    UnityEngine.Debug.LogError("[Project Albion] Wyvern preload extension skipped: " + ex.Message);
                 }
             }
         }
@@ -66,7 +62,7 @@ namespace ConquerorVisuals
                         wyverns = true;
                     if (string.Equals(unit.Item2, "afc_fleet_carrier", StringComparison.OrdinalIgnoreCase))
                         jets = true;
-                    else if (string.Equals(unit.Item2, "alb_cg_conqueror", StringComparison.OrdinalIgnoreCase) ||
+                    else if (string.Equals(unit.Item2, "alb_cg_conqueror_mk2", StringComparison.OrdinalIgnoreCase) || string.Equals(unit.Item2, "alb_cg_conqueror", StringComparison.OrdinalIgnoreCase) ||
                              string.Equals(unit.Item2, "ald_destroyer", StringComparison.OrdinalIgnoreCase))
                         wyverns = true;
                 }

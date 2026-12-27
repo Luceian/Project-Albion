@@ -15,7 +15,7 @@ namespace AlbionFleetCarrier
     var v=__instance._baseObject as Vessel;if(v==null || !ShipScope.IsAlbion(v.getObjectIniName()) || v.VP==null || v.VP._objectResourcesRoot==null)return;
     var c=v.GetComponent<CarrierMotion>();if(c==null){c=v.gameObject.AddComponent<CarrierMotion>();c.Initialize(v,__instance);}
     c.Tick(__instance);
-   }catch(Exception e){if(!failed){failed=true;Runtime.Log.LogError("Carrier motion helper stopped; native flight operations retained: "+e);}}
+   }catch(Exception e){if(!failed){failed=true;UnityEngine.Debug.LogError("[Project Albion] Carrier motion helper stopped; native flight operations retained: "+e);}}
   }
  }
  public sealed class CarrierMotion:MonoBehaviour
@@ -43,7 +43,6 @@ namespace AlbionFleetCarrier
    }
    RefreshDeckState(deck);
    for(int i=0;i<4;i++){extensions[i]=new LiftExtensionState((neededExtensions&(1<<i))!=0);ApplyExtension(i);}
-   Runtime.Log.LogInfo("Fleet carrier 0.3.0: empty extensions start stowed; aircraft reservations and physical clearance control deployment.");
   }
   void MarkNearbyLifts(ObjectBase a)
   {
@@ -88,7 +87,7 @@ namespace AlbionFleetCarrier
   void OnDestroy(){if(water!=null)water.Dispose();}
   internal void Tick(FlightDeck deck)
   {
-   if(frame==Time.frameCount||GameTime.IsPaused())return;frame=Time.frameCount;float dt=Mathf.Max(0,(float)GameTime.deltaTime);if(water!=null){try{water.Tick(Mathf.Min(dt,.25f));}catch(Exception ex){water.Dispose();water=null;Runtime.Log.LogWarning("Carrier water visuals unavailable: "+ex);}}
+   if(frame==Time.frameCount||GameTime.IsPaused())return;frame=Time.frameCount;float dt=Mathf.Max(0,(float)GameTime.deltaTime);if(water!=null){try{water.Tick(Mathf.Min(dt,.25f));}catch(Exception ex){water.Dispose();water=null;UnityEngine.Debug.LogError("[Project Albion] Carrier water visuals unavailable: "+ex);}}
    RefreshDeckState(deck);
    for(int i=0;i<3;i++){Vector3 p=shuttles[i].localPosition;p.z=launching[i]?shuttleRest[i].z+launchAdvance[i]:Mathf.MoveTowards(p.z,shuttleRest[i].z,dt*12*S);shuttles[i].localPosition=p;}
    for(int i=0;i<4;i++) {

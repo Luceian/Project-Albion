@@ -19,11 +19,13 @@ namespace ProjectAlbion.SensorCards {
  }
  public static class CardRepair {
   public static readonly HashSet<string> ShipIds=new HashSet<string>(StringComparer.Ordinal) {
-   "alb_cg_conqueror","acv_corvette","ald_destroyer","act_helicopter_carrier","afc_fleet_carrier"
+   "alb_cg_conqueror","acv_corvette","ald_destroyer","act_helicopter_carrier","afc_fleet_carrier",
+   "alb_cg_conqueror_mk2","abb_battleship_trials","ara_ssn_trials"
   };
   public static readonly Dictionary<string,string> UnitFolders=new Dictionary<string,string>(StringComparer.Ordinal) {
    {"alb_cg_conqueror","vessels"},{"acv_corvette","vessels"},{"ald_destroyer","vessels"},
    {"act_helicopter_carrier","vessels"},{"afc_fleet_carrier","vessels"},
+   {"alb_cg_conqueror_mk2","vessels"},{"abb_battleship_trials","vessels"},{"ara_ssn_trials","vessels"},
    {"alb_wyvern_has1","aircraft"},{"alb_wyvern_ah2","aircraft"}
   };
   public static RepairPlan Prepare(MuseumObjectEntry card,IniHandler unit,IniHandler sensors,

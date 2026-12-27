@@ -34,14 +34,12 @@ namespace AlbionFleetCarrier
      var size=ps.sizeOverLifetime;size.enabled=true;size.size=new ParticleSystem.MinMaxCurve(1,AnimationCurve.Linear(0,.8f,1,3));go.GetComponent<ParticleSystemRenderer>().sharedMaterial=material;
      ParticleUtils.SetAutoDestroyAndCustomWorldSpace(go,false,null);ps.Play(false);ps.Pause(false);ps.Simulate(0,false,true,false);
     }
-    Runtime.Log.LogInfo("Carrier: four native-water outlet wakes bound.");
    }
    var bow=vessel.VP._bowWave;if(bow!=null&&bows.Count==0){
     for(int i=0;i<2;i++){
      var go=UnityEngine.Object.Instantiate(bow.gameObject);go.name="Carrier outer-hull bow wave "+(i+1);go.transform.SetParent(Find("AFC_OuterBow"+(i+1)),false);go.transform.localPosition=Vector3.zero;go.transform.localRotation=Quaternion.identity;go.transform.localScale=bow.transform.localScale*.56f;
      ParticleUtils.SetAutoDestroyAndCustomWorldSpace(go,false,null);var particles=go.GetComponentsInChildren<ParticleSystem>(true);foreach(var p in particles){p.Stop(false,ParticleSystemStopBehavior.StopEmittingAndClear);var m=p.main;m.playOnAwake=false;p.Play(false);p.Pause(false);}bows.Add(go);bowSockets.Add(go.transform.parent);bowParticles.Add(particles);
     }
-    Runtime.Log.LogInfo("Carrier: paired outer-hull bow waves bound to native speed-controlled effect.");
    }
   }
   internal void Tick(float dt)

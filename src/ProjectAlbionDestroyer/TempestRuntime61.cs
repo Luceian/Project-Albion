@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using AnchorChain;
-using BepInEx.Logging;
 using HarmonyLib;
 using SeaPower;
 using UnityEngine;
@@ -21,20 +20,18 @@ namespace AlbionDestroyer
     }
     public sealed class Runtime : MonoBehaviour
     {
-        internal static ManualLogSource Log;
         private Harmony patch;
         private static bool failed;
         private void Start()
         {
-            Log = BepInEx.Logging.Logger.CreateLogSource("Project Albion Tempest");
+
             patch = new Harmony("albion.destroyer.test01");
             try
             {
                 patch.Patch(AccessTools.Method(typeof(Vessel), "OnUpdateEveryFrame"), postfix:new HarmonyMethod(typeof(Runtime), "AfterVesselUpdate"));
                 HangarIntegration.Install(patch); 
-                Log.LogInfo("Project Albion Tempest module 1.0.0 ready: scoped ald_destroyer visuals, exhaust, night lamps and one-aircraft live hangar.");
             }
-            catch(Exception e) { patch.UnpatchSelf(); Log.LogError("Destroyer initialization failed: "+e); }
+            catch(Exception e) { patch.UnpatchSelf(); UnityEngine.Debug.LogError("[Project Albion] Destroyer initialization failed: "+e); }
         }
         private static void AfterVesselUpdate(Vessel __instance)
         {
@@ -45,7 +42,7 @@ namespace AlbionDestroyer
                 if (controller == null) { controller=__instance.gameObject.AddComponent<Visuals>(); controller.Initialize(__instance); }
                 controller.Tick();
             }
-            catch(Exception e) { if(!failed) { failed=true; Log.LogError("Destroyer visuals stopped safely; native systems retained: "+e); } }
+            catch(Exception e) { if(!failed) { failed=true; UnityEngine.Debug.LogError("[Project Albion] Destroyer visuals stopped safely; native systems retained: "+e); } }
         }
         private void OnDestroy() { if(patch!=null)patch.UnpatchSelf(); }
     }
@@ -62,9 +59,9 @@ namespace AlbionDestroyer
         public void Initialize(Vessel owner)
         {
             vessel=owner;
-            try { BindLamps(); } catch(Exception e) { Runtime.Log.LogWarning("Destroyer lamps unavailable: "+e.Message); }
-            try { BindSmoke(); } catch(Exception e) { Runtime.Log.LogWarning("Destroyer exhaust unavailable: "+e.Message); }
-            ready=true;Runtime.Log.LogInfo("Destroyer visual instance bound: "+smoke.Count+" exhaust outlets, "+lenses.Count+" lens groups.");
+            try { BindLamps(); } catch(Exception e) { UnityEngine.Debug.LogError("[Project Albion] Destroyer lamps unavailable: "+e.Message); }
+            try { BindSmoke(); } catch(Exception e) { UnityEngine.Debug.LogError("[Project Albion] Destroyer exhaust unavailable: "+e.Message); }
+            ready=true;
         }
         void BindLamps()
         {
